@@ -40,11 +40,49 @@ export interface Translations {
     popupClosed: string;
     popupBlocked: string;
     genericError: string;
+    invalidCredentials: string;
+    emailInUse: string;
+    weakPassword: string;
+    invalidEmail: string;
+    tooManyRequests: string;
+    operationNotAllowed: string;
+    operationNotAllowedHint: string;
+    resetSent: string;
+    nameRequired: string;
+    emailRequired: string;
+    passwordTooShort: string;
+    passwordsMismatch: string;
   };
   login: {
     eyebrow: string;
     headline: string;
     subtitle: string;
+    tabSignIn: string;
+    tabRegister: string;
+    fullNameLabel: string;
+    fullNamePlaceholder: string;
+    companyLabel: string;
+    companyPlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    confirmPasswordLabel: string;
+    confirmPasswordPlaceholder: string;
+    passwordHint: string;
+    showPassword: string;
+    hidePassword: string;
+    signInSubmit: string;
+    signingIn: string;
+    registerSubmit: string;
+    registering: string;
+    forgotPassword: string;
+    resetTitle: string;
+    resetSubtitle: string;
+    resetSubmit: string;
+    sendingReset: string;
+    backToSignIn: string;
+    orContinueWith: string;
     connectingGoogle: string;
     continueGoogle: string;
     feature1Title: string;
@@ -61,6 +99,24 @@ export interface Translations {
     heroTag1: string;
     heroTag2: string;
     heroTag3: string;
+  };
+  profile: {
+    title: string;
+    subtitle: string;
+    editProfile: string;
+    emailLabel: string;
+    authMethodLabel: string;
+    providerGoogle: string;
+    providerLocal: string;
+    memberSinceLabel: string;
+    displayNameLabel: string;
+    companyNameLabel: string;
+    companyNamePlaceholder: string;
+    jobTitleLabel: string;
+    jobTitlePlaceholder: string;
+    nameRequired: string;
+    savedSuccess: string;
+    saveError: string;
   };
   nav: {
     mainAria: string;
@@ -537,14 +593,60 @@ const ES_TRANSLATIONS: Translations = {
     popupBlocked:
       'El navegador bloqueó la ventana emergente. Permite ventanas emergentes e inténtalo de nuevo.',
     genericError:
-      'No se pudo completar el acceso con Google. Inténtalo de nuevo.',
+      'No se pudo completar la autenticación. Inténtalo de nuevo.',
+    invalidCredentials:
+      'Correo o contraseña incorrectos. Verifica tus datos e inténtalo de nuevo.',
+    emailInUse:
+      'Ya existe una cuenta registrada con este correo electrónico. Inicia sesión o recupera tu contraseña.',
+    weakPassword:
+      'La contraseña es demasiado débil. Usa al menos 8 caracteres combinando letras y números.',
+    invalidEmail: 'El formato del correo electrónico no es válido.',
+    tooManyRequests:
+      'Demasiados intentos en poco tiempo. Espera unos minutos antes de volver a intentarlo.',
+    operationNotAllowed:
+      'El proveedor de Correo y contraseña aún no está activado en tu proyecto de Firebase.',
+    operationNotAllowedHint:
+      'Actívalo en Firebase Console → Authentication → Sign-in method → Correo electrónico/contraseña.',
+    resetSent:
+      'Si el correo existe en el sistema, te hemos enviado un enlace para restablecer tu contraseña.',
+    nameRequired: 'Introduce tu nombre completo.',
+    emailRequired: 'Introduce un correo electrónico válido.',
+    passwordTooShort: 'La contraseña debe tener al menos 8 caracteres.',
+    passwordsMismatch: 'Las contraseñas no coinciden.',
   },
   login: {
     eyebrow: 'Gestión comercial B2B',
     headline:
       'Control total de tu cartera, oportunidades y seguimiento comercial.',
     subtitle:
-      'Centraliza empresas, contactos, pipeline de ventas y tareas diarias en un entorno privado sincronizado en la nube.',
+      'Centraliza empresas, contactos, pipeline de ventas y campañas en un espacio privado sincronizado en la nube.',
+    tabSignIn: 'Iniciar sesión',
+    tabRegister: 'Crear cuenta',
+    fullNameLabel: 'Nombre completo *',
+    fullNamePlaceholder: 'Ej. Laura Martínez',
+    companyLabel: 'Empresa o equipo (opcional)',
+    companyPlaceholder: 'Ej. Grupo Altamira',
+    emailLabel: 'Correo electrónico *',
+    emailPlaceholder: 'nombre@empresa.es',
+    passwordLabel: 'Contraseña *',
+    passwordPlaceholder: 'Mínimo 8 caracteres',
+    confirmPasswordLabel: 'Confirmar contraseña *',
+    confirmPasswordPlaceholder: 'Repite tu contraseña',
+    passwordHint: 'Usa al menos 8 caracteres para proteger tu cuenta.',
+    showPassword: 'Mostrar contraseña',
+    hidePassword: 'Ocultar contraseña',
+    signInSubmit: 'Entrar al CRM',
+    signingIn: 'Verificando acceso...',
+    registerSubmit: 'Crear cuenta y entrar',
+    registering: 'Creando cuenta...',
+    forgotPassword: '¿Olvidaste tu contraseña?',
+    resetTitle: 'Recuperar contraseña',
+    resetSubtitle:
+      'Introduce el correo de tu cuenta local y te enviaremos un enlace de restablecimiento.',
+    resetSubmit: 'Enviar enlace de recuperación',
+    sendingReset: 'Enviando enlace...',
+    backToSignIn: 'Volver a iniciar sesión',
+    orContinueWith: 'o continúa con',
     connectingGoogle: 'Conectando con Google...',
     continueGoogle: 'Continuar con Google',
     feature1Title: 'Pipeline visual',
@@ -558,7 +660,8 @@ const ES_TRANSLATIONS: Translations = {
       'Búsqueda instantánea, filtros por estado y exportación CSV.',
     feature4Title: 'Agenda comercial',
     feature4Desc: 'Llamadas, reuniones y tareas con control de vencimientos.',
-    footerNote: 'Acceso protegido mediante autenticación de cuenta Google.',
+    footerNote:
+      'Acceso seguro con correo y contraseña o cuenta Google · Perfiles en Firestore.',
     heroAlt:
       'Sala de reuniones moderna en arquitectura minimalista con luz natural',
     heroQuote:
@@ -566,6 +669,24 @@ const ES_TRANSLATIONS: Translations = {
     heroTag1: 'Empresas y contactos',
     heroTag2: 'Tablero de oportunidades',
     heroTag3: 'Exportación CSV',
+  },
+  profile: {
+    title: 'Mi perfil comercial',
+    subtitle: 'Datos de cuenta almacenados de forma privada en Firestore',
+    editProfile: 'Editar perfil',
+    emailLabel: 'Correo de acceso',
+    authMethodLabel: 'Método de acceso',
+    providerGoogle: 'Cuenta de Google',
+    providerLocal: 'Correo y contraseña (local)',
+    memberSinceLabel: 'Alta de cuenta',
+    displayNameLabel: 'Nombre completo *',
+    companyNameLabel: 'Empresa o equipo',
+    companyNamePlaceholder: 'Ej. Dirección Comercial Iberia',
+    jobTitleLabel: 'Cargo',
+    jobTitlePlaceholder: 'Ej. Account Executive',
+    nameRequired: 'El nombre completo es obligatorio.',
+    savedSuccess: 'Perfil actualizado en Firestore.',
+    saveError: 'No se pudo actualizar el perfil. Inténtalo de nuevo.',
   },
   nav: {
     mainAria: 'Navegación principal',
@@ -1158,13 +1279,59 @@ const EN_TRANSLATIONS: Translations = {
     popupClosed: 'Sign-in window was closed before completing authentication.',
     popupBlocked:
       'Your browser blocked the sign-in popup. Please allow popups and try again.',
-    genericError: 'Could not complete Google sign-in. Please try again.',
+    genericError: 'Could not complete authentication. Please try again.',
+    invalidCredentials:
+      'Incorrect email or password. Check your details and try again.',
+    emailInUse:
+      'An account with this email already exists. Sign in or reset your password.',
+    weakPassword:
+      'Password is too weak. Use at least 8 characters combining letters and numbers.',
+    invalidEmail: 'Please enter a valid email address.',
+    tooManyRequests:
+      'Too many attempts in a short time. Please wait a few minutes and try again.',
+    operationNotAllowed:
+      'Email & Password sign-in is not enabled yet in your Firebase project.',
+    operationNotAllowedHint:
+      'Enable it in Firebase Console → Authentication → Sign-in method → Email/Password.',
+    resetSent:
+      'If an account exists for that email, a password reset link has been sent.',
+    nameRequired: 'Please enter your full name.',
+    emailRequired: 'Please enter a valid email address.',
+    passwordTooShort: 'Password must be at least 8 characters long.',
+    passwordsMismatch: 'Passwords do not match.',
   },
   login: {
     eyebrow: 'B2B Commercial Management',
     headline: 'Complete control of your accounts, opportunities, and sales follow-up.',
     subtitle:
-      'Centralize companies, contacts, sales pipelines, and daily tasks in a private cloud-synced workspace.',
+      'Centralize companies, contacts, sales pipelines, and campaigns in a private cloud-synced workspace.',
+    tabSignIn: 'Sign in',
+    tabRegister: 'Create account',
+    fullNameLabel: 'Full name *',
+    fullNamePlaceholder: 'e.g. Laura Martinez',
+    companyLabel: 'Company or team (optional)',
+    companyPlaceholder: 'e.g. Altamira Group',
+    emailLabel: 'Email address *',
+    emailPlaceholder: 'name@company.com',
+    passwordLabel: 'Password *',
+    passwordPlaceholder: 'At least 8 characters',
+    confirmPasswordLabel: 'Confirm password *',
+    confirmPasswordPlaceholder: 'Repeat your password',
+    passwordHint: 'Use at least 8 characters to keep your account secure.',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    signInSubmit: 'Sign in to CRM',
+    signingIn: 'Signing in...',
+    registerSubmit: 'Create account & enter',
+    registering: 'Creating account...',
+    forgotPassword: 'Forgot password?',
+    resetTitle: 'Reset your password',
+    resetSubtitle:
+      'Enter your account email and we will send you a link to choose a new password.',
+    resetSubmit: 'Send reset link',
+    sendingReset: 'Sending link...',
+    backToSignIn: 'Back to sign in',
+    orContinueWith: 'or continue with',
     connectingGoogle: 'Connecting with Google...',
     continueGoogle: 'Continue with Google',
     feature1Title: 'Visual pipeline',
@@ -1175,13 +1342,32 @@ const EN_TRANSLATIONS: Translations = {
     feature3Desc: 'Instant search, status filtering, and CSV export.',
     feature4Title: 'Sales agenda',
     feature4Desc: 'Calls, meetings, and tasks with due-date tracking.',
-    footerNote: 'Protected access via Google account authentication.',
+    footerNote:
+      'Protected access via Email & Password or Google · User profiles in Firestore.',
     heroAlt: 'Modern minimalist architectural boardroom with natural daylight',
     heroQuote:
       'Built for commercial teams that need clarity at every negotiation stage without unnecessary clutter.',
     heroTag1: 'Companies & contacts',
     heroTag2: 'Opportunities board',
     heroTag3: 'CSV export',
+  },
+  profile: {
+    title: 'My sales profile',
+    subtitle: 'Account details stored privately in Firestore',
+    editProfile: 'Edit profile',
+    emailLabel: 'Account email',
+    authMethodLabel: 'Sign-in method',
+    providerGoogle: 'Google Account',
+    providerLocal: 'Email & Password (local)',
+    memberSinceLabel: 'Member since',
+    displayNameLabel: 'Full name *',
+    companyNameLabel: 'Company or team',
+    companyNamePlaceholder: 'e.g. EMEA Sales Team',
+    jobTitleLabel: 'Job title',
+    jobTitlePlaceholder: 'e.g. Account Executive',
+    nameRequired: 'Full name is required.',
+    savedSuccess: 'Profile updated in Firestore.',
+    saveError: 'Could not update profile. Please try again.',
   },
   nav: {
     mainAria: 'Main navigation',

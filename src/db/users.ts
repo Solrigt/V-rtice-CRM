@@ -20,8 +20,8 @@ export async function getOrCreateUser(
         target: users.uid,
         set: {
           email,
-          ...(displayName !== undefined ? { displayName } : {}),
-          ...(photoUrl !== undefined ? { photoUrl } : {}),
+          ...(displayName ? { displayName } : {}),
+          ...(photoUrl ? { photoUrl } : {}),
         },
       })
       .returning();

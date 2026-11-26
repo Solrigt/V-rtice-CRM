@@ -9,6 +9,7 @@ import {
   Menu,
   Plus,
   RefreshCw,
+  UserCog,
   Users,
   X,
 } from 'lucide-react';
@@ -31,6 +32,8 @@ import { CompaniesView } from './components/CompaniesView.tsx';
 import { ActivitiesView } from './components/ActivitiesView.tsx';
 import { CampaignsView } from './components/CampaignsView.tsx';
 import { LanguageToggleButton } from './components/LanguageToggleButton.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { ProfileModal } from './components/ProfileModal.tsx';
 import {
   ActivityModal,
   CompanyModal,
@@ -77,11 +80,12 @@ type ModalState =
     };
 
 function CrmWorkspace() {
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
   const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const [companies, setCompanies] = useState<Company[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -454,26 +458,39 @@ function CrmWorkspace() {
 
       {/* Account Footer */}
       <div className="p-3 border-t border-slate-200 shrink-0">
-        <div className="flex items-center gap-2.5 px-2 py-2">
+        <button
+          type="button"
+          onClick={() => {
+            setProfileModalOpen(true);
+            setMobileNavOpen(false);
+          }}
+          title={t.profile.editProfile}
+          className="w-full flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-slate-50 transition-colors text-left cursor-pointer"
+        >
           {user?.photoURL ? (
             <img
               src={user.photoURL}
-              alt={user.displayName || t.nav.userProfileAlt}
+              alt={profile?.displayName || user.displayName || t.nav.userProfileAlt}
               referrerPolicy="no-referrer"
               className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
             />
           ) : (
             <span className="w-8 h-8 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0">
-              {getInitials(user?.displayName || user?.email || 'U')}
+              {getInitials(
+                profile?.displayName || user?.displayName || user?.email || 'U'
+              )}
             </span>
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-900 truncate">
-              {user?.displayName || t.nav.salesAccount}
+              {profile?.displayName || user?.displayName || t.nav.salesAccount}
             </p>
-            <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
+            <p className="text-[11px] text-slate-500 truncate">
+              {profile?.companyName || user?.email}
+            </p>
           </div>
-        </div>
+          <UserCog className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        </button>
         <button
           type="button"
           onClick={logout}
@@ -826,6 +843,13 @@ function CrmWorkspace() {
         />
       )}
 
+      {profileModalOpen && (
+        <ProfileModal
+          onClose={() => setProfileModalOpen(false)}
+          onSaved={showToast}
+        />
+      )}
+
       {/* Subtle Toast Feedback */}
       {toast && (
         <div
@@ -866,10 +890,12 @@ function AppGate() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <AppGate />
-      </AuthProvider>
-    </LanguageProvider>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <AuthProvider>
+          <AppGate />
+        </AuthProvider>
+      </LanguageProvider>
+    </ErrorBoundary>
   );
 }

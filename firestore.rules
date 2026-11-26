@@ -1,0 +1,146 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmailFormat(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 180
+        && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidPhotoUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url == '' || url.matches('^https://.*$'));
+    }
+
+    function isValidAuthProvider(provider) {
+      return provider is string && (provider == 'password' || provider == 'google');
+    }
+
+    // Validation Blueprint synchronized with firebase-blueprint.json (UserProfile)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'companyName',
+          'jobTitle',
+          'authProvider',
+          'photoUrl',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'companyName',
+          'jobTitle',
+          'authProvider',
+          'photoUrl',
+          'createdAt',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidEmailFormat(data.email)
+        && request.auth.token.email is string
+        && data.email == request.auth.token.email
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.companyName is string
+        && data.companyName.size() <= 160
+        && data.jobTitle is string
+        && data.jobTitle.size() <= 120
+        && isValidAuthProvider(data.authProvider)
+        && isValidPhotoUrl(data.photoUrl)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isImmutableUserFieldsUnchanged() {
+      return incoming().uid == existing().uid
+        && incoming().authProvider == existing().authProvider
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    function isLoginSyncAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'photoUrl',
+          'updatedAt',
+          'lastLoginAt'
+        ])
+        && incoming().updatedAt == request.time
+        && incoming().lastLoginAt == request.time;
+    }
+
+    function isProfileUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'companyName',
+          'jobTitle',
+          'updatedAt'
+        ])
+        && incoming().updatedAt == request.time
+        && incoming().lastLoginAt == existing().lastLoginAt;
+    }
+
+    match /users/{userId} {
+      // Strictly isolate PII: only the authenticated owner can read their own document; list is denied.
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastLoginAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && isImmutableUserFieldsUnchanged()
+        && (isLoginSyncAction() || isProfileUpdateAction());
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+    }
+  }
+}

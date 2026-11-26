@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile stored in Firestore for both local email/password and Google sign-in users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication unique user identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified or registered email address of the user.",
+          "minLength": 3,
+          "maxLength": 180,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name of the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Optional organization or company name.",
+          "maxLength": 160
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Optional commercial role or job title.",
+          "maxLength": 120
+        },
+        "authProvider": {
+          "type": "string",
+          "description": "Authentication method used to create the account.",
+          "enum": ["password", "google"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional HTTPS avatar image URL or empty string.",
+          "maxLength": 500,
+          "pattern": "^(|https://.*)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile document was last modified."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the user's most recent sign-in."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "companyName",
+        "jobTitle",
+        "authProvider",
+        "photoUrl",
+        "createdAt",
+        "updatedAt",
+        "lastLoginAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private per-user profile documents keyed by Firebase Auth UID. Strictly accessible only by the owning authenticated user."
+    }
+  }
+}

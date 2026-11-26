@@ -9,32 +9,37 @@
 ### Dual Authentication: Local Email/Password & Google Sign-In
 Sign in or register locally using email and password—complete with password visibility toggle, client/server validation, and password recovery—or authenticate in one click with a **Google Account**. Switch between English (`EN`) and Spanish (`ES`) right from the authentication header.
 
-![V-rtice CRM Local Email and Google Authentication](./src/assets/images/vrtice_auth_login_en_1795710804733.jpg)
+![V-rtice CRM Local Sign-In and Google Authentication](./src/assets/images/vrtice_real_auth_signin.png)
+
+#### Local Account Registration
+New team members can create an account with their full name, optional company or team name, email address, and password—automatically provisioning a private user profile in **Cloud Firestore**.
+
+![V-rtice CRM Local Account Registration](./src/assets/images/vrtice_real_auth_register.png)
 
 ### Executive Dashboard & 30-Day Conversion Funnel
 Track active pipeline value, weighted forecast, closed-won revenue, win rate, and overdue tasks at a glance. Compare **Sales Volume by Stage** (with a Total vs. Weighted toggle) alongside a **30-Day Conversion Funnel** built with Recharts, and toggle languages on the fly between English (`EN`) and Spanish (`ES`) from the top bar.
 
-![V-rtice CRM Executive Dashboard](./src/assets/images/vrtice_dashboard_en_1795705785865.jpg)
+![V-rtice CRM Executive Dashboard](./src/assets/images/vrtice_real_dashboard.png)
 
 ### Firestore User Profile Management
 Every authenticated account—whether registered locally via Email/Password or signed in with Google—automatically syncs a private profile document in **Cloud Firestore** (`/users/{uid}`). Click the account card in the sidebar footer to inspect your sign-in method, membership date, and update your full name, company/team, and job title in real time.
 
-![V-rtice CRM Firestore User Profile Modal](./src/assets/images/vrtice_profile_firestore_en_1795710807833.jpg)
+![V-rtice CRM Firestore User Profile Modal](./src/assets/images/vrtice_real_profile_modal.png)
 
 ### Sales Pipeline (Drag-and-Drop Kanban & Table View)
 Visualize every opportunity across pipeline stages (*Prospecting*, *Qualification*, *Proposal*, *Negotiation*, *Won*, and *Lost*), drag deals between columns with instant PostgreSQL persistence, or switch to a sortable tabular view with CSV export.
 
-![V-rtice CRM Sales Pipeline Kanban Board](./src/assets/images/vrtice_pipeline_en_1795705789493.jpg)
+![V-rtice CRM Sales Pipeline Kanban Board](./src/assets/images/vrtice_real_pipeline.png)
 
 ### Contacts & Companies Directory with Real-Time Search
 Browse client organizations and decision-makers with instant, accent-insensitive name filtering, inline match highlighting, and a 360° slide-over detail drawer showing linked deals, contacts, and activity history.
 
-![V-rtice CRM Contacts Directory](./src/assets/images/vrtice_contacts_en_1795705790323.jpg)
+![V-rtice CRM Contacts Directory](./src/assets/images/vrtice_real_contacts.png)
 
 ### Bulk Promotional Email Campaigns & Scheduler
 Design, segment, preview, and schedule mass promotional emails for your clients directly from the CRM, with dynamic personalization variables, live recipient previews, configurable sender profiles, and per-recipient delivery logs.
 
-![V-rtice CRM Bulk Email Campaigns and Scheduler](./src/assets/images/vrtice_campaigns_en_1795705791803.jpg)
+![V-rtice CRM Bulk Email Campaigns and Scheduler](./src/assets/images/vrtice_real_campaigns.png)
 
 ---
 

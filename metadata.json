@@ -1,0 +1,6 @@
+{
+  "name": "Vértice CRM",
+  "description": "CRM empresarial completo para gestionar empresas, contactos, oportunidades de venta y actividades con base de datos PostgreSQL en la nube.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

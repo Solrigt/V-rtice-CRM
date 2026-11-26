@@ -1,37 +1,64 @@
-export function formatCurrency(amount: number, currency = 'EUR'): string {
+export function formatCurrency(
+  amount: number,
+  currency = 'EUR',
+  locale: 'es-ES' | 'en-GB' = 'es-ES'
+): string {
   try {
-    return new Intl.NumberFormat('es-ES', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       maximumFractionDigits: 0,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString('es-ES')} ${currency}`;
+    return `${amount.toLocaleString(locale)} ${currency}`;
   }
 }
 
-export function formatCompactCurrency(amount: number, currency = 'EUR'): string {
+export function formatCompactCurrency(
+  amount: number,
+  currency = 'EUR',
+  locale: 'es-ES' | 'en-GB' = 'es-ES'
+): string {
   try {
-    return new Intl.NumberFormat('es-ES', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       notation: amount >= 100000 ? 'compact' : 'standard',
       maximumFractionDigits: amount >= 100000 ? 1 : 0,
     }).format(amount);
   } catch {
-    return formatCurrency(amount, currency);
+    return formatCurrency(amount, currency, locale);
   }
 }
 
-export function formatDate(dateStr: string | null | undefined): string {
+export function formatDate(
+  dateStr: string | null | undefined,
+  locale: 'es-ES' | 'en-GB' = 'es-ES'
+): string {
   if (!dateStr) return '—';
   const normalized = dateStr.length === 10 ? `${dateStr}T00:00:00` : dateStr;
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  }).format(date);
+}
+
+export function formatDateTime(
+  iso: string | null | undefined,
+  locale: 'es-ES' | 'en-GB' = 'es-ES'
+): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date);
 }
 

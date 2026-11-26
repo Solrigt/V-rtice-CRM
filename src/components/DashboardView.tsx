@@ -12,15 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { ArrowUpRight, Check, Database, Plus } from 'lucide-react';
 import {
-  ArrowUpRight,
-  Check,
-  Database,
-  Plus,
-} from 'lucide-react';
-import {
-  ACTIVITY_TYPE_LABELS,
-  DEAL_PRIORITY_LABELS,
   DEAL_STAGES,
   type Activity,
   type Company,
@@ -28,12 +21,8 @@ import {
   type Deal,
   type DealStage,
 } from '../types/crm.ts';
-import {
-  formatCompactCurrency,
-  formatCurrency,
-  formatDate,
-  isOverdue,
-} from '../lib/format.ts';
+import { isOverdue } from '../lib/format.ts';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface DashboardViewProps {
   companies: Company[];
@@ -67,12 +56,12 @@ interface FunnelStageDatum {
   fill: string;
 }
 
-const FUNNEL_STAGE_ORDER: { id: DealStage; label: string; fill: string }[] = [
-  { id: 'prospeccion', label: 'Prospección', fill: '#0F172A' },
-  { id: 'calificacion', label: 'Calificación', fill: '#1E3A8A' },
-  { id: 'propuesta', label: 'Propuesta', fill: '#1D4ED8' },
-  { id: 'negociacion', label: 'Negociación', fill: '#3B82F6' },
-  { id: 'ganada', label: 'Ganada', fill: '#15803D' },
+const FUNNEL_STAGE_ORDER: { id: DealStage; fill: string }[] = [
+  { id: 'prospeccion', fill: '#0F172A' },
+  { id: 'calificacion', fill: '#1E3A8A' },
+  { id: 'propuesta', fill: '#1D4ED8' },
+  { id: 'negociacion', fill: '#3B82F6' },
+  { id: 'ganada', fill: '#15803D' },
 ];
 
 const STAGE_RANK: Record<DealStage, number> = {
@@ -93,6 +82,7 @@ function StageVolumeTooltip({
   payload?: Array<{ payload: StageVolumeDatum }>;
   metricMode: 'total' | 'weighted';
 }) {
+  const { t, formatCurrency } = useLanguage();
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
@@ -100,22 +90,30 @@ function StageVolumeTooltip({
       <p className="font-semibold text-slate-900">{item.stage}</p>
       <div className="mt-1.5 space-y-1 text-slate-600">
         <div className="flex items-center justify-between gap-5">
-          <span>{metricMode === 'total' ? 'Importe total' : 'Importe ponderado'}</span>
+          <span>
+            {metricMode === 'total'
+              ? t.dashboard.tooltipTotalAmount
+              : t.dashboard.tooltipWeightedAmount}
+          </span>
           <span className="font-mono tabular-nums font-semibold text-slate-900">
             {formatCurrency(metricMode === 'total' ? item.total : item.weighted)}
           </span>
         </div>
-        {metricMode === 'total' && item.stageId !== 'ganada' && item.stageId !== 'perdida' && (
-          <div className="flex items-center justify-between gap-5">
-            <span>Ponderado</span>
-            <span className="font-mono tabular-nums text-slate-700">
-              {formatCurrency(item.weighted)}
-            </span>
-          </div>
-        )}
+        {metricMode === 'total' &&
+          item.stageId !== 'ganada' &&
+          item.stageId !== 'perdida' && (
+            <div className="flex items-center justify-between gap-5">
+              <span>{t.dashboard.tooltipWeighted}</span>
+              <span className="font-mono tabular-nums text-slate-700">
+                {formatCurrency(item.weighted)}
+              </span>
+            </div>
+          )}
         <div className="flex items-center justify-between gap-5">
-          <span>Oportunidades</span>
-          <span className="font-mono tabular-nums text-slate-900">{item.count}</span>
+          <span>{t.dashboard.tooltipDeals}</span>
+          <span className="font-mono tabular-nums text-slate-900">
+            {item.count}
+          </span>
         </div>
       </div>
     </div>
@@ -129,6 +127,7 @@ function FunnelTooltip({
   active?: boolean;
   payload?: Array<{ payload: FunnelStageDatum }>;
 }) {
+  const { t, formatCurrency } = useLanguage();
   if (!active || !payload || !payload.length) return null;
   const item = payload[0].payload;
   return (
@@ -136,25 +135,25 @@ function FunnelTooltip({
       <p className="font-semibold text-slate-900">{item.name}</p>
       <div className="mt-1.5 space-y-1 text-slate-600">
         <div className="flex items-center justify-between gap-5">
-          <span>Oportunidades alcanzadas</span>
+          <span>{t.dashboard.funnelTooltipReached}</span>
           <span className="font-mono tabular-nums font-semibold text-slate-900">
             {item.count}
           </span>
         </div>
         <div className="flex items-center justify-between gap-5">
-          <span>Volumen acumulado</span>
+          <span>{t.dashboard.funnelTooltipVolume}</span>
           <span className="font-mono tabular-nums text-slate-900">
             {formatCurrency(item.amount)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-5">
-          <span>Conversión global</span>
+          <span>{t.dashboard.funnelTooltipGlobalConv}</span>
           <span className="font-mono tabular-nums font-medium text-blue-700">
             {item.conversionFromTop}%
           </span>
         </div>
         <div className="flex items-center justify-between gap-5">
-          <span>Paso desde etapa anterior</span>
+          <span>{t.dashboard.funnelTooltipStepConv}</span>
           <span className="font-mono tabular-nums text-slate-700">
             {item.stepConversion}%
           </span>
@@ -177,6 +176,7 @@ export function DashboardView({
   onOpenNewActivity,
   onNavigate,
 }: DashboardViewProps) {
+  const { t, formatCurrency, formatCompactCurrency, formatDate } = useLanguage();
   const [volumeMode, setVolumeMode] = useState<'total' | 'weighted'>('total');
 
   const companyMap = useMemo(
@@ -225,14 +225,14 @@ export function DashboardView({
         0
       );
       return {
-        stage: stage.label,
+        stage: t.enums.dealStages[stage.id],
         stageId: stage.id,
         total,
         weighted,
         count: stageDeals.length,
       };
     });
-  }, [deals]);
+  }, [deals, t.enums.dealStages]);
 
   const funnel30Days = useMemo(() => {
     const cutoffMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -266,7 +266,7 @@ export function DashboardView({
 
       stages.push({
         stageId: stage.id,
-        name: stage.label,
+        name: t.enums.dealStages[stage.id],
         count,
         amount,
         conversionFromTop,
@@ -286,7 +286,7 @@ export function DashboardView({
       stages,
       chartStages: stages.filter((s) => s.count > 0),
     };
-  }, [deals]);
+  }, [deals, t.enums.dealStages]);
 
   const upcomingActivities = useMemo(() => {
     return activities
@@ -317,13 +317,13 @@ export function DashboardView({
     return (
       <div className="bg-white border border-slate-200 rounded-lg p-8 sm:p-12 max-w-3xl">
         <p className="text-xs font-medium text-slate-500 mb-2">
-          Espacio de trabajo nuevo
+          {t.dashboard.emptyEyebrow}
         </p>
         <h2 className="text-2xl font-semibold text-slate-900 tracking-tight mb-3">
-          Tu CRM está listo para comenzar
+          {t.dashboard.emptyTitle}
         </h2>
         <p className="text-sm text-slate-600 leading-relaxed max-w-xl mb-8">
-          Todavía no tienes empresas, contactos ni oportunidades registradas en tu cuenta. Puedes crear tu primera oportunidad ahora o cargar una cartera de ejemplo para explorar todas las vistas.
+          {t.dashboard.emptyDesc}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -334,7 +334,7 @@ export function DashboardView({
           >
             <Database className="w-4 h-4 shrink-0" />
             <span>
-              {seeding ? 'Cargando cartera...' : 'Cargar datos de demostración'}
+              {seeding ? t.dashboard.loadingDemo : t.dashboard.loadDemo}
             </span>
           </button>
           <button
@@ -343,7 +343,7 @@ export function DashboardView({
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
-            <span>Crear primera oportunidad</span>
+            <span>{t.dashboard.createFirstDeal}</span>
           </button>
         </div>
       </div>
@@ -354,50 +354,62 @@ export function DashboardView({
     <div className="space-y-6">
       {/* 4-column flat KPI strip */}
       <section
-        aria-label="Indicadores comerciales"
+        aria-label={t.dashboard.kpiAria}
         className="bg-white border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200"
       >
         <div className="p-5 sm:p-6">
-          <p className="text-xs font-medium text-slate-500">Pipeline activo</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.dashboard.activePipeline}
+          </p>
           <p className="mt-2 text-2xl font-semibold text-slate-900 font-mono tabular-nums tracking-tight">
             {formatCurrency(metrics.activePipelineValue)}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {metrics.activeCount}{' '}
-            {metrics.activeCount === 1 ? 'oportunidad abierta' : 'oportunidades abiertas'}
+            {metrics.activeCount === 1
+              ? t.dashboard.openDealSingular
+              : t.dashboard.openDealPlural}
           </p>
         </div>
 
         <div className="p-5 sm:p-6">
-          <p className="text-xs font-medium text-slate-500">Ingresos ganados</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.dashboard.wonRevenue}
+          </p>
           <p className="mt-2 text-2xl font-semibold text-emerald-700 font-mono tabular-nums tracking-tight">
             {formatCurrency(metrics.wonRevenue)}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {metrics.wonCount}{' '}
-            {metrics.wonCount === 1 ? 'negocio cerrado' : 'negocios cerrados'}
+            {metrics.wonCount === 1
+              ? t.dashboard.closedDealSingular
+              : t.dashboard.closedDealPlural}
           </p>
         </div>
 
         <div className="p-5 sm:p-6">
-          <p className="text-xs font-medium text-slate-500">Pronóstico ponderado</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.dashboard.weightedForecast}
+          </p>
           <p className="mt-2 text-2xl font-semibold text-slate-900 font-mono tabular-nums tracking-tight">
             {formatCurrency(metrics.weightedForecast)}
           </p>
           <p className="mt-1.5 text-xs text-slate-500">
-            Ajustado por probabilidad de cierre
+            {t.dashboard.adjustedByProb}
           </p>
         </div>
 
         <div className="p-5 sm:p-6">
-          <p className="text-xs font-medium text-slate-500">Tasa de cierre</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.dashboard.winRate}
+          </p>
           <p className="mt-2 text-2xl font-semibold text-slate-900 font-mono tabular-nums tracking-tight">
             {metrics.winRate}%
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {metrics.closedTotal > 0
-              ? `${metrics.wonCount} ganadas de ${metrics.closedTotal} cerradas`
-              : 'Sin cierres registrados aún'}
+              ? t.dashboard.wonOfClosed(metrics.wonCount, metrics.closedTotal)
+              : t.dashboard.noClosedYet}
           </p>
         </div>
       </section>
@@ -409,17 +421,17 @@ export function DashboardView({
           <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
-                Volumen de ventas por etapa
+                {t.dashboard.salesVolumeTitle}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Importe acumulado en cada fase del ciclo comercial
+                {t.dashboard.salesVolumeSubtitle}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <div
                 role="group"
-                aria-label="Modo de cálculo del volumen"
+                aria-label={t.dashboard.volumeModeAria}
                 className="inline-flex items-center p-0.5 bg-slate-100 rounded-md"
               >
                 <button
@@ -431,7 +443,7 @@ export function DashboardView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Total
+                  {t.dashboard.total}
                 </button>
                 <button
                   type="button"
@@ -442,7 +454,7 @@ export function DashboardView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Ponderado
+                  {t.dashboard.weighted}
                 </button>
               </div>
 
@@ -451,7 +463,7 @@ export function DashboardView({
                 onClick={() => onNavigate('deals')}
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>Ver pipeline</span>
+                <span>{t.dashboard.viewPipeline}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -512,19 +524,19 @@ export function DashboardView({
             <div className="flex items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-[2px] bg-blue-700 inline-block" />
-                En curso
+                {t.dashboard.inProgress}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-700 inline-block" />
-                Ganada
+                {t.dashboard.won}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-[2px] bg-slate-400 inline-block" />
-                Perdida
+                {t.dashboard.lost}
               </span>
             </div>
             <span className="font-mono tabular-nums text-slate-600">
-              {deals.length} oportunidades en total
+              {t.dashboard.totalDealsCount(deals.length)}
             </span>
           </div>
         </div>
@@ -534,10 +546,10 @@ export function DashboardView({
           <div className="flex items-start justify-between gap-4 mb-5">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
-                Embudo de conversión
+                {t.dashboard.funnelTitle}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Avance acumulado de oportunidades en los últimos 30 días
+                {t.dashboard.funnelSubtitle}
               </p>
             </div>
             <div className="text-right shrink-0">
@@ -545,23 +557,21 @@ export function DashboardView({
                 {funnel30Days.overallConversion}%
               </p>
               <p className="text-[11px] text-slate-500 mt-1">
-                Conversión neta
+                {t.dashboard.netConversion}
               </p>
             </div>
           </div>
 
           {funnel30Days.totalEntered === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-sm text-slate-600">
-                Sin oportunidades con actividad en los últimos 30 días.
-              </p>
+              <p className="text-sm text-slate-600">{t.dashboard.funnelEmpty}</p>
               <button
                 type="button"
                 onClick={onOpenNewDeal}
                 className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Registrar nueva oportunidad</span>
+                <span>{t.dashboard.registerNewDeal}</span>
               </button>
             </div>
           ) : (
@@ -595,10 +605,18 @@ export function DashboardView({
                 <table className="w-full text-xs border-collapse">
                   <thead>
                     <tr className="text-slate-500 border-b border-slate-100">
-                      <th className="py-1.5 text-left font-medium">Etapa</th>
-                      <th className="py-1.5 text-right font-medium">Negocios</th>
-                      <th className="py-1.5 text-right font-medium">Volumen</th>
-                      <th className="py-1.5 text-right font-medium">Conv.</th>
+                      <th className="py-1.5 text-left font-medium">
+                        {t.dashboard.funnelColStage}
+                      </th>
+                      <th className="py-1.5 text-right font-medium">
+                        {t.dashboard.funnelColDeals}
+                      </th>
+                      <th className="py-1.5 text-right font-medium">
+                        {t.dashboard.funnelColVolume}
+                      </th>
+                      <th className="py-1.5 text-right font-medium">
+                        {t.dashboard.funnelColConv}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -643,7 +661,7 @@ export function DashboardView({
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg">
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
             <h2 className="text-base font-semibold text-slate-900">
-              Próximas actividades
+              {t.dashboard.upcomingActivities}
             </h2>
             <button
               type="button"
@@ -651,14 +669,14 @@ export function DashboardView({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nueva actividad</span>
+              <span>{t.dashboard.newActivity}</span>
             </button>
           </div>
 
           {upcomingActivities.length === 0 ? (
             <div className="p-8 text-center">
               <p className="text-sm text-slate-500">
-                No tienes actividades pendientes en este momento.
+                {t.dashboard.noUpcomingActivities}
               </p>
             </div>
           ) : (
@@ -675,7 +693,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => onToggleActivity(act)}
-                      aria-label={`Marcar como completada: ${act.subject}`}
+                      aria-label={t.dashboard.markCompletedAria(act.subject)}
                       className="mt-0.5 w-4 h-4 rounded border border-slate-300 hover:border-blue-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                     >
                       {act.completed && <Check className="w-3 h-3 text-blue-700" />}
@@ -685,11 +703,13 @@ export function DashboardView({
                         {act.subject}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                        <span>{ACTIVITY_TYPE_LABELS[act.type]}</span>
+                        <span>{t.enums.activityType[act.type]}</span>
                         {company && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="truncate max-w-[160px]">{company.name}</span>
+                            <span className="truncate max-w-[160px]">
+                              {company.name}
+                            </span>
                           </>
                         )}
                         {contact && (
@@ -712,7 +732,7 @@ export function DashboardView({
                       </p>
                       {overdue && (
                         <p className="text-[11px] font-medium text-red-700 mt-0.5">
-                          Vencida
+                          {t.common.overdue}
                         </p>
                       )}
                     </div>
@@ -726,29 +746,28 @@ export function DashboardView({
         <div className="lg:col-span-4 bg-white border border-slate-200 rounded-lg">
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
             <h2 className="text-base font-semibold text-slate-900">
-              Oportunidades prioritarias
+              {t.dashboard.priorityDeals}
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('deals')}
               className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span>Ver todas</span>
+              <span>{t.dashboard.viewAll}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {topActiveDeals.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="text-sm text-slate-500">
-                No hay oportunidades abiertas actualmente.
-              </p>
+              <p className="text-sm text-slate-500">{t.dashboard.noOpenDeals}</p>
             </div>
           ) : (
             <ul className="divide-y divide-slate-200">
               {topActiveDeals.map((deal) => {
-                const company = deal.companyId ? companyMap.get(deal.companyId) : null;
-                const stageMeta = DEAL_STAGES.find((s) => s.id === deal.stage);
+                const company = deal.companyId
+                  ? companyMap.get(deal.companyId)
+                  : null;
                 return (
                   <li key={deal.id}>
                     <button
@@ -762,10 +781,10 @@ export function DashboardView({
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
                           <span className="truncate max-w-[140px]">
-                            {company ? company.name : 'Sin empresa'}
+                            {company ? company.name : t.dashboard.noCompany}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span>{stageMeta?.label ?? deal.stage}</span>
+                          <span>{t.enums.dealStages[deal.stage]}</span>
                           <span aria-hidden="true">·</span>
                           <span
                             className={
@@ -774,7 +793,7 @@ export function DashboardView({
                                 : 'text-slate-500'
                             }
                           >
-                            {DEAL_PRIORITY_LABELS[deal.priority]}
+                            {t.enums.dealPriority[deal.priority]}
                           </span>
                         </div>
                       </div>
@@ -783,7 +802,7 @@ export function DashboardView({
                           {formatCurrency(deal.value, deal.currency)}
                         </p>
                         <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                          {deal.probability}% prob.
+                          {deal.probability}% {t.dashboard.probShort}
                         </p>
                       </div>
                     </button>
@@ -796,10 +815,10 @@ export function DashboardView({
 
         <div className="lg:col-span-3 bg-white border border-slate-200 rounded-lg p-6">
           <h2 className="text-base font-semibold text-slate-900">
-            Estado de cartera
+            {t.dashboard.portfolioTitle}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5 mb-4">
-            Registros activos en tu espacio
+            {t.dashboard.portfolioSubtitle}
           </p>
 
           <div className="divide-y divide-slate-200">
@@ -809,9 +828,13 @@ export function DashboardView({
               className="w-full py-3.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded transition-colors cursor-pointer"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">Empresas</p>
+                <p className="text-sm font-medium text-slate-900">
+                  {t.dashboard.companiesLabel}
+                </p>
                 <p className="text-xs text-slate-500">
-                  {companies.filter((c) => c.status === 'cliente').length} clientes
+                  {t.dashboard.clientsCount(
+                    companies.filter((c) => c.status === 'cliente').length
+                  )}
                 </p>
               </div>
               <span className="text-lg font-semibold font-mono tabular-nums text-slate-900">
@@ -825,9 +848,13 @@ export function DashboardView({
               className="w-full py-3.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded transition-colors cursor-pointer"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">Contactos</p>
+                <p className="text-sm font-medium text-slate-900">
+                  {t.dashboard.contactsLabel}
+                </p>
                 <p className="text-xs text-slate-500">
-                  {contacts.filter((c) => c.status === 'calificado').length} calificados
+                  {t.dashboard.qualifiedCount(
+                    contacts.filter((c) => c.status === 'calificado').length
+                  )}
                 </p>
               </div>
               <span className="text-lg font-semibold font-mono tabular-nums text-slate-900">
@@ -841,9 +868,11 @@ export function DashboardView({
               className="w-full py-3.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded transition-colors cursor-pointer"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">Oportunidades</p>
+                <p className="text-sm font-medium text-slate-900">
+                  {t.dashboard.dealsLabel}
+                </p>
                 <p className="text-xs text-slate-500">
-                  {metrics.activeCount} abiertas
+                  {t.dashboard.openCount(metrics.activeCount)}
                 </p>
               </div>
               <span className="text-lg font-semibold font-mono tabular-nums text-slate-900">
@@ -857,9 +886,14 @@ export function DashboardView({
               className="w-full py-3.5 flex items-center justify-between text-left hover:bg-slate-50 -mx-2 px-2 rounded transition-colors cursor-pointer"
             >
               <div>
-                <p className="text-sm font-medium text-slate-900">Pendientes</p>
+                <p className="text-sm font-medium text-slate-900">
+                  {t.dashboard.pendingLabel}
+                </p>
                 <p className="text-xs text-slate-500">
-                  {activities.filter((a) => isOverdue(a.dueDate, a.completed)).length} vencidas
+                  {t.dashboard.overdueCount(
+                    activities.filter((a) => isOverdue(a.dueDate, a.completed))
+                      .length
+                  )}
                 </p>
               </div>
               <span className="text-lg font-semibold font-mono tabular-nums text-slate-900">

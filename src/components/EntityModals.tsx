@@ -19,6 +19,7 @@ import {
   type DealPriority,
   type DealStage,
 } from '../types/crm.ts';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 function ModalFrame({
   title,
@@ -29,6 +30,8 @@ function ModalFrame({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useLanguage();
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -57,7 +60,7 @@ function ModalFrame({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar ventana"
+            aria-label={t.common.closeWindow}
             className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -87,13 +90,18 @@ export function CompanyModal({
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
+  const { t, getIndustryLabel } = useLanguage();
   const [name, setName] = useState(initial?.name || '');
   const [industry, setIndustry] = useState(initial?.industry || INDUSTRIES[0]);
-  const [status, setStatus] = useState<CompanyStatus>(initial?.status || 'prospecto');
+  const [status, setStatus] = useState<CompanyStatus>(
+    initial?.status || 'prospecto'
+  );
   const [website, setWebsite] = useState(initial?.website || '');
   const [phone, setPhone] = useState(initial?.phone || '');
   const [city, setCity] = useState(initial?.city || '');
-  const [country, setCountry] = useState(initial?.country || 'España');
+  const [country, setCountry] = useState(
+    initial?.country || t.modals.defaultCountry
+  );
   const [employees, setEmployees] = useState(
     initial?.employees != null ? String(initial.employees) : ''
   );
@@ -120,7 +128,7 @@ export function CompanyModal({
 
   return (
     <ModalFrame
-      title={initial ? 'Editar empresa' : 'Nueva empresa'}
+      title={initial ? t.modals.editCompany : t.modals.newCompany}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -131,20 +139,20 @@ export function CompanyModal({
         )}
 
         <div>
-          <label className={labelCls}>Nombre de la empresa *</label>
+          <label className={labelCls}>{t.modals.companyNameLabel}</label>
           <input
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Grupo Altamira Logística"
+            placeholder={t.modals.companyNamePlaceholder}
             className={inputCls}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Sector</label>
+            <label className={labelCls}>{t.modals.industryLabel}</label>
             <select
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
@@ -152,45 +160,47 @@ export function CompanyModal({
             >
               {INDUSTRIES.map((ind) => (
                 <option key={ind} value={ind}>
-                  {ind}
+                  {getIndustryLabel(ind)}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Estado</label>
+            <label className={labelCls}>{t.modals.statusLabel}</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as CompanyStatus)}
               className={inputCls}
             >
-              {(Object.keys(COMPANY_STATUS_LABELS) as CompanyStatus[]).map((st) => (
-                <option key={st} value={st}>
-                  {COMPANY_STATUS_LABELS[st]}
-                </option>
-              ))}
+              {(Object.keys(COMPANY_STATUS_LABELS) as CompanyStatus[]).map(
+                (st) => (
+                  <option key={st} value={st}>
+                    {t.enums.companyStatus[st]}
+                  </option>
+                )
+              )}
             </select>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Sitio web</label>
+            <label className={labelCls}>{t.modals.websiteLabel}</label>
             <input
               type="text"
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://empresa.es"
+              placeholder={t.modals.websitePlaceholder}
               className={inputCls}
             />
           </div>
           <div>
-            <label className={labelCls}>Teléfono</label>
+            <label className={labelCls}>{t.modals.phoneLabel}</label>
             <input
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+34 910 000 000"
+              placeholder={t.modals.phoneCompanyPlaceholder}
               className={inputCls}
             />
           </div>
@@ -198,22 +208,22 @@ export function CompanyModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Ciudad</label>
+            <label className={labelCls}>{t.modals.cityLabel}</label>
             <input
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="Madrid"
+              placeholder={t.modals.cityPlaceholder}
               className={inputCls}
             />
           </div>
           <div>
-            <label className={labelCls}>País</label>
+            <label className={labelCls}>{t.modals.countryLabel}</label>
             <input
               type="text"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
-              placeholder="España"
+              placeholder={t.modals.countryPlaceholder}
               className={inputCls}
             />
           </div>
@@ -221,7 +231,7 @@ export function CompanyModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Empleados</label>
+            <label className={labelCls}>{t.modals.employeesLabel}</label>
             <input
               type="number"
               min={0}
@@ -232,7 +242,7 @@ export function CompanyModal({
             />
           </div>
           <div>
-            <label className={labelCls}>Facturación anual (EUR)</label>
+            <label className={labelCls}>{t.modals.annualRevenueLabel}</label>
             <input
               type="number"
               min={0}
@@ -245,12 +255,12 @@ export function CompanyModal({
         </div>
 
         <div>
-          <label className={labelCls}>Notas</label>
+          <label className={labelCls}>{t.common.notes}</label>
           <textarea
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Contexto comercial, acuerdos vigentes o estructura de decisión..."
+            placeholder={t.modals.companyNotesPlaceholder}
             className={inputCls}
           />
         </div>
@@ -261,14 +271,18 @@ export function CompanyModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
           >
-            Cancelar
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-md cursor-pointer"
           >
-            {saving ? 'Guardando...' : initial ? 'Guardar cambios' : 'Crear empresa'}
+            {saving
+              ? t.common.saving
+              : initial
+                ? t.common.saveChanges
+                : t.modals.createCompanyBtn}
           </button>
         </div>
       </form>
@@ -294,6 +308,7 @@ export function ContactModal({
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
+  const { t } = useLanguage();
   const [firstName, setFirstName] = useState(initial?.firstName || '');
   const [lastName, setLastName] = useState(initial?.lastName || '');
   const [companyId, setCompanyId] = useState(
@@ -327,7 +342,7 @@ export function ContactModal({
 
   return (
     <ModalFrame
-      title={initial ? 'Editar contacto' : 'Nuevo contacto'}
+      title={initial ? t.modals.editContact : t.modals.newContact}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -339,7 +354,7 @@ export function ContactModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Nombre *</label>
+            <label className={labelCls}>{t.modals.firstNameLabel}</label>
             <input
               type="text"
               required
@@ -350,7 +365,7 @@ export function ContactModal({
             />
           </div>
           <div>
-            <label className={labelCls}>Apellidos *</label>
+            <label className={labelCls}>{t.modals.lastNameLabel}</label>
             <input
               type="text"
               required
@@ -364,13 +379,13 @@ export function ContactModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Empresa</label>
+            <label className={labelCls}>{t.modals.companyLabel}</label>
             <select
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Sin empresa asignada</option>
+              <option value="">{t.modals.noAssignedCompany}</option>
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -379,12 +394,12 @@ export function ContactModal({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Cargo</label>
+            <label className={labelCls}>{t.modals.jobTitleLabel}</label>
             <input
               type="text"
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
-              placeholder="Directora de Operaciones"
+              placeholder={t.modals.jobTitlePlaceholder}
               className={inputCls}
             />
           </div>
@@ -392,17 +407,17 @@ export function ContactModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Correo electrónico</label>
+            <label className={labelCls}>{t.modals.emailLabel}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="contacto@empresa.es"
+              placeholder={t.modals.emailPlaceholder}
               className={inputCls}
             />
           </div>
           <div>
-            <label className={labelCls}>Teléfono</label>
+            <label className={labelCls}>{t.modals.phoneLabel}</label>
             <input
               type="text"
               value={phone}
@@ -415,42 +430,46 @@ export function ContactModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Estado</label>
+            <label className={labelCls}>{t.modals.statusLabel}</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as ContactStatus)}
               className={inputCls}
             >
-              {(Object.keys(CONTACT_STATUS_LABELS) as ContactStatus[]).map((st) => (
-                <option key={st} value={st}>
-                  {CONTACT_STATUS_LABELS[st]}
-                </option>
-              ))}
+              {(Object.keys(CONTACT_STATUS_LABELS) as ContactStatus[]).map(
+                (st) => (
+                  <option key={st} value={st}>
+                    {t.enums.contactStatus[st]}
+                  </option>
+                )
+              )}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Origen</label>
+            <label className={labelCls}>{t.modals.sourceLabel}</label>
             <select
               value={source}
               onChange={(e) => setSource(e.target.value as ContactSource)}
               className={inputCls}
             >
-              {(Object.keys(CONTACT_SOURCE_LABELS) as ContactSource[]).map((src) => (
-                <option key={src} value={src}>
-                  {CONTACT_SOURCE_LABELS[src]}
-                </option>
-              ))}
+              {(Object.keys(CONTACT_SOURCE_LABELS) as ContactSource[]).map(
+                (src) => (
+                  <option key={src} value={src}>
+                    {t.enums.contactSource[src]}
+                  </option>
+                )
+              )}
             </select>
           </div>
         </div>
 
         <div>
-          <label className={labelCls}>Notas</label>
+          <label className={labelCls}>{t.common.notes}</label>
           <textarea
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Preferencias de comunicación, intereses o contexto..."
+            placeholder={t.modals.contactNotesPlaceholder}
             className={inputCls}
           />
         </div>
@@ -461,14 +480,18 @@ export function ContactModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
           >
-            Cancelar
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-md cursor-pointer"
           >
-            {saving ? 'Guardando...' : initial ? 'Guardar cambios' : 'Crear contacto'}
+            {saving
+              ? t.common.saving
+              : initial
+                ? t.common.saveChanges
+                : t.modals.createContactBtn}
           </button>
         </div>
       </form>
@@ -500,6 +523,7 @@ export function DealModal({
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
+  const { t } = useLanguage();
   const initialStage = initial?.stage || defaultStage || 'prospeccion';
   const defaultProb =
     DEAL_STAGES.find((s) => s.id === initialStage)?.defaultProbability ?? 20;
@@ -525,7 +549,9 @@ export function DealModal({
   const [currency, setCurrency] = useState(initial?.currency || 'EUR');
   const [stage, setStage] = useState<DealStage>(initialStage);
   const [probability, setProbability] = useState(
-    initial?.probability != null ? String(initial.probability) : String(defaultProb)
+    initial?.probability != null
+      ? String(initial.probability)
+      : String(defaultProb)
   );
   const [priority, setPriority] = useState<DealPriority>(
     initial?.priority || 'media'
@@ -561,7 +587,7 @@ export function DealModal({
 
   return (
     <ModalFrame
-      title={initial ? 'Editar oportunidad' : 'Nueva oportunidad'}
+      title={initial ? t.modals.editDeal : t.modals.newDeal}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -572,26 +598,26 @@ export function DealModal({
         )}
 
         <div>
-          <label className={labelCls}>Título de la oportunidad *</label>
+          <label className={labelCls}>{t.modals.dealTitleLabel}</label>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ej. Implantación de plataforma comercial Q3"
+            placeholder={t.modals.dealTitlePlaceholder}
             className={inputCls}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Empresa</label>
+            <label className={labelCls}>{t.modals.companyLabel}</label>
             <select
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Sin empresa</option>
+              <option value="">{t.modals.noCompanyOption}</option>
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -600,13 +626,13 @@ export function DealModal({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Contacto principal</label>
+            <label className={labelCls}>{t.modals.primaryContactLabel}</label>
             <select
               value={contactId}
               onChange={(e) => setContactId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Sin contacto</option>
+              <option value="">{t.modals.noContactOption}</option>
               {contacts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.firstName} {c.lastName}
@@ -618,7 +644,7 @@ export function DealModal({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div className="col-span-2 sm:col-span-1">
-            <label className={labelCls}>Importe *</label>
+            <label className={labelCls}>{t.modals.amountLabel}</label>
             <input
               type="number"
               min={0}
@@ -630,7 +656,7 @@ export function DealModal({
             />
           </div>
           <div>
-            <label className={labelCls}>Moneda</label>
+            <label className={labelCls}>{t.modals.currencyLabel}</label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
@@ -643,7 +669,7 @@ export function DealModal({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Probabilidad (%)</label>
+            <label className={labelCls}>{t.modals.probabilityLabel}</label>
             <input
               type="number"
               min={0}
@@ -657,7 +683,7 @@ export function DealModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Etapa</label>
+            <label className={labelCls}>{t.modals.stageLabel}</label>
             <select
               value={stage}
               onChange={(e) => handleStageChange(e.target.value as DealStage)}
@@ -665,13 +691,13 @@ export function DealModal({
             >
               {DEAL_STAGES.map((st) => (
                 <option key={st.id} value={st.id}>
-                  {st.label}
+                  {t.enums.dealStages[st.id]}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Prioridad</label>
+            <label className={labelCls}>{t.modals.priorityLabel}</label>
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as DealPriority)}
@@ -679,13 +705,13 @@ export function DealModal({
             >
               {(Object.keys(DEAL_PRIORITY_LABELS) as DealPriority[]).map((p) => (
                 <option key={p} value={p}>
-                  {DEAL_PRIORITY_LABELS[p]}
+                  {t.enums.dealPriority[p]}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Cierre previsto</label>
+            <label className={labelCls}>{t.modals.expectedCloseLabel}</label>
             <input
               type="date"
               value={expectedCloseDate}
@@ -696,12 +722,12 @@ export function DealModal({
         </div>
 
         <div>
-          <label className={labelCls}>Notas de negociación</label>
+          <label className={labelCls}>{t.modals.dealNotesLabel}</label>
           <textarea
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Próximos hitos, competidores o condiciones clave..."
+            placeholder={t.modals.dealNotesPlaceholder}
             className={inputCls}
           />
         </div>
@@ -712,14 +738,18 @@ export function DealModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
           >
-            Cancelar
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-md cursor-pointer"
           >
-            {saving ? 'Guardando...' : initial ? 'Guardar cambios' : 'Crear oportunidad'}
+            {saving
+              ? t.common.saving
+              : initial
+                ? t.common.saveChanges
+                : t.modals.createDealBtn}
           </button>
         </div>
       </form>
@@ -753,6 +783,7 @@ export function ActivityModal({
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
+  const { t } = useLanguage();
   const [type, setType] = useState<ActivityType>(initial?.type || 'tarea');
   const [subject, setSubject] = useState(initial?.subject || '');
   const [description, setDescription] = useState(initial?.description || '');
@@ -800,7 +831,7 @@ export function ActivityModal({
 
   return (
     <ModalFrame
-      title={initial ? 'Editar actividad' : 'Nueva actividad'}
+      title={initial ? t.modals.editActivity : t.modals.newActivity}
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -812,21 +843,23 @@ export function ActivityModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Tipo</label>
+            <label className={labelCls}>{t.modals.typeLabel}</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as ActivityType)}
               className={inputCls}
             >
-              {(Object.keys(ACTIVITY_TYPE_LABELS) as ActivityType[]).map((t) => (
-                <option key={t} value={t}>
-                  {ACTIVITY_TYPE_LABELS[t]}
-                </option>
-              ))}
+              {(Object.keys(ACTIVITY_TYPE_LABELS) as ActivityType[]).map(
+                (actType) => (
+                  <option key={actType} value={actType}>
+                    {t.enums.activityType[actType]}
+                  </option>
+                )
+              )}
             </select>
           </div>
           <div>
-            <label className={labelCls}>Fecha</label>
+            <label className={labelCls}>{t.modals.dateLabel}</label>
             <input
               type="date"
               value={dueDate}
@@ -835,7 +868,7 @@ export function ActivityModal({
             />
           </div>
           <div>
-            <label className={labelCls}>Hora</label>
+            <label className={labelCls}>{t.modals.timeLabel}</label>
             <input
               type="time"
               value={dueTime}
@@ -846,37 +879,37 @@ export function ActivityModal({
         </div>
 
         <div>
-          <label className={labelCls}>Asunto *</label>
+          <label className={labelCls}>{t.modals.subjectLabel}</label>
           <input
             type="text"
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="Ej. Llamada de seguimiento de propuesta económica"
+            placeholder={t.modals.subjectPlaceholder}
             className={inputCls}
           />
         </div>
 
         <div>
-          <label className={labelCls}>Descripción</label>
+          <label className={labelCls}>{t.modals.descriptionLabel}</label>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Detalles de la conversación, acuerdos o puntos pendientes..."
+            placeholder={t.modals.descriptionPlaceholder}
             className={inputCls}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className={labelCls}>Empresa</label>
+            <label className={labelCls}>{t.modals.companyLabel}</label>
             <select
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Ninguna</option>
+              <option value="">{t.common.none}</option>
               {companies.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -885,13 +918,13 @@ export function ActivityModal({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Contacto</label>
+            <label className={labelCls}>{t.contacts.colContact}</label>
             <select
               value={contactId}
               onChange={(e) => setContactId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Ninguno</option>
+              <option value="">{t.common.noneMasc}</option>
               {contacts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.firstName} {c.lastName}
@@ -900,13 +933,13 @@ export function ActivityModal({
             </select>
           </div>
           <div>
-            <label className={labelCls}>Oportunidad</label>
+            <label className={labelCls}>{t.modals.dealLabel}</label>
             <select
               value={dealId}
               onChange={(e) => setDealId(e.target.value)}
               className={inputCls}
             >
-              <option value="">Ninguna</option>
+              <option value="">{t.common.none}</option>
               {deals.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.title}
@@ -923,7 +956,7 @@ export function ActivityModal({
             onChange={(e) => setCompleted(e.target.checked)}
             className="rounded border-slate-300 text-blue-700 focus:ring-blue-700"
           />
-          <span>Marcar como completada</span>
+          <span>{t.modals.markCompletedLabel}</span>
         </label>
 
         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
@@ -932,14 +965,18 @@ export function ActivityModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
           >
-            Cancelar
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-md cursor-pointer"
           >
-            {saving ? 'Guardando...' : initial ? 'Guardar cambios' : 'Guardar actividad'}
+            {saving
+              ? t.common.saving
+              : initial
+                ? t.common.saveChanges
+                : t.modals.saveActivityBtn}
           </button>
         </div>
       </form>
@@ -961,6 +998,8 @@ export function ConfirmDeleteModal({
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }) {
+  const { t } = useLanguage();
+
   return (
     <ModalFrame title={title} onClose={onClose}>
       <p className="text-sm text-slate-600 leading-relaxed mb-6">{message}</p>
@@ -971,7 +1010,7 @@ export function ConfirmDeleteModal({
           disabled={deleting}
           className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
         >
-          Cancelar
+          {t.common.cancel}
         </button>
         <button
           type="button"
@@ -979,7 +1018,7 @@ export function ConfirmDeleteModal({
           disabled={deleting}
           className="px-4 py-2 text-xs font-medium text-white bg-red-700 hover:bg-red-800 disabled:bg-red-400 rounded-md cursor-pointer"
         >
-          {deleting ? 'Eliminando...' : 'Eliminar'}
+          {deleting ? t.common.deleting : t.common.delete}
         </button>
       </div>
     </ModalFrame>

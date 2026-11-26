@@ -12,6 +12,9 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase.ts';
+import { useLanguage } from './LanguageContext.tsx';
+
+type AuthErrorKey = 'popupClosed' | 'popupBlocked' | 'genericError';
 
 interface AuthContextValue {
   user: User | null;
@@ -25,10 +28,11 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authErrorKey, setAuthErrorKey] = useState<AuthErrorKey | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -40,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithGoogle = async () => {
     setSigningIn(true);
-    setAuthError(null);
+    setAuthErrorKey(null);
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (error: unknown) {
@@ -48,12 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code: string }).code)
           : '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        setAuthError('Se cerró la ventana de acceso antes de completar el inicio de sesión.');
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        setAuthErrorKey('popupClosed');
       } else if (code === 'auth/popup-blocked') {
-        setAuthError('El navegador bloqueó la ventana emergente. Permite ventanas emergentes e inténtalo de nuevo.');
+        setAuthErrorKey('popupBlocked');
       } else {
-        setAuthError('No se pudo completar el acceso con Google. Inténtalo de nuevo.');
+        setAuthErrorKey('genericError');
       }
     } finally {
       setSigningIn(false);
@@ -61,9 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    setAuthError(null);
+    setAuthErrorKey(null);
     await signOut(auth);
   };
+
+  const authError = authErrorKey ? t.auth[authErrorKey] : null;
 
   return (
     <AuthContext.Provider
@@ -84,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth debe utilizarse dentro de AuthProvider');
+    throw new Error('useAuth must be used within AuthProvider');
   }
   return ctx;
 }

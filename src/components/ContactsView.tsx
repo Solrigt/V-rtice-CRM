@@ -1,14 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpDown, Download, Plus } from 'lucide-react';
-import {
-  CONTACT_SOURCE_LABELS,
-  CONTACT_STATUS_LABELS,
-  type Company,
-  type Contact,
-  type ContactStatus,
-} from '../types/crm.ts';
-import { exportToCsv, formatDate, getInitials } from '../lib/format.ts';
+import type { Company, Contact, ContactStatus } from '../types/crm.ts';
+import { exportToCsv, getInitials } from '../lib/format.ts';
 import { HighlightText, normalizeText, SearchBar } from './SearchBar.tsx';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface ContactsViewProps {
   contacts: Contact[];
@@ -25,6 +20,7 @@ export function ContactsView({
   onSelectContact,
   onOpenNewContact,
 }: ContactsViewProps) {
+  const { t, formatDate } = useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | ContactStatus>('todos');
   const [sortKey, setSortKey] = useState<SortKey>('name');
@@ -84,16 +80,6 @@ export function ContactsView({
   };
 
   const handleExport = () => {
-    const headers = [
-      'Nombre',
-      'Apellidos',
-      'Cargo',
-      'Empresa',
-      'Correo',
-      'Teléfono',
-      'Estado',
-      'Origen',
-    ];
     const rows = sortedContacts.map((c) => [
       c.firstName,
       c.lastName,
@@ -101,10 +87,10 @@ export function ContactsView({
       c.companyId ? companyMap.get(c.companyId)?.name || '' : '',
       c.email || '',
       c.phone || '',
-      CONTACT_STATUS_LABELS[c.status],
-      CONTACT_SOURCE_LABELS[c.source],
+      t.enums.contactStatus[c.status],
+      t.enums.contactSource[c.source],
     ]);
-    exportToCsv('vertice_contactos.csv', headers, rows);
+    exportToCsv(t.contacts.csvFilename, t.contacts.csvHeaders, rows);
   };
 
   const statusColor = (status: ContactStatus) => {
@@ -122,16 +108,16 @@ export function ContactsView({
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="Buscar contacto por nombre, correo o empresa..."
-            ariaLabel="Buscar contactos por nombre"
+            placeholder={t.contacts.searchPlaceholder}
+            ariaLabel={t.contacts.searchAria}
             totalCount={contacts.length}
             filteredCount={sortedContacts.length}
-            entityLabel="contactos"
+            entityLabel={t.contacts.entityLabel}
           />
 
           <div
             role="group"
-            aria-label="Filtrar contactos por estado"
+            aria-label={t.contacts.filterStatusAria}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg overflow-x-auto max-w-full"
           >
             {(['todos', 'nuevo', 'contactado', 'calificado', 'cliente'] as const).map(
@@ -146,7 +132,7 @@ export function ContactsView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {st === 'todos' ? 'Todos' : CONTACT_STATUS_LABELS[st]}
+                  {st === 'todos' ? t.common.allMasc : t.enums.contactStatus[st]}
                 </button>
               )
             )}
@@ -161,7 +147,7 @@ export function ContactsView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Exportar CSV</span>
+            <span>{t.common.exportCsv}</span>
           </button>
 
           <button
@@ -170,7 +156,7 @@ export function ContactsView({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nuevo contacto</span>
+            <span>{t.contacts.newContact}</span>
           </button>
         </div>
       </div>
@@ -180,8 +166,11 @@ export function ContactsView({
           <div className="p-12 text-center">
             <p className="text-sm text-slate-600 mb-4">
               {contacts.length === 0
-                ? 'Aún no hay contactos registrados en tu base de datos.'
-                : `No hay contactos que coincidan con "${search.trim() || CONTACT_STATUS_LABELS[statusFilter as ContactStatus]}".`}
+                ? t.contacts.emptyDatabase
+                : t.contacts.noMatches(
+                    search.trim() ||
+                      t.enums.contactStatus[statusFilter as ContactStatus]
+                  )}
             </p>
             <div className="flex items-center justify-center gap-2.5">
               {(search.trim() || statusFilter !== 'todos') && (
@@ -193,7 +182,7 @@ export function ContactsView({
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
                 >
-                  Limpiar filtros
+                  {t.common.clearFilters}
                 </button>
               )}
               <button
@@ -202,7 +191,7 @@ export function ContactsView({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nuevo contacto</span>
+                <span>{t.contacts.newContact}</span>
               </button>
             </div>
           </div>
@@ -217,7 +206,7 @@ export function ContactsView({
                       onClick={() => handleSort('name')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Contacto</span>
+                      <span>{t.contacts.colContact}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
@@ -227,29 +216,29 @@ export function ContactsView({
                       onClick={() => handleSort('company')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Empresa</span>
+                      <span>{t.contacts.colCompany}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="py-3 px-4">Correo / Teléfono</th>
+                  <th className="py-3 px-4">{t.contacts.colEmailPhone}</th>
                   <th className="py-3 px-4">
                     <button
                       type="button"
                       onClick={() => handleSort('status')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Estado</span>
+                      <span>{t.contacts.colStatus}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="py-3 px-4">Origen</th>
+                  <th className="py-3 px-4">{t.contacts.colSource}</th>
                   <th className="py-3 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => handleSort('lastContactedAt')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                     >
-                      <span>Último contacto</span>
+                      <span>{t.contacts.colLastContact}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
@@ -301,11 +290,11 @@ export function ContactsView({
                       </td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         <span className={statusColor(contact.status)}>
-                          {CONTACT_STATUS_LABELS[contact.status]}
+                          {t.enums.contactStatus[contact.status]}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                        {CONTACT_SOURCE_LABELS[contact.source]}
+                        {t.enums.contactSource[contact.source]}
                       </td>
                       <td className="py-3 px-4 text-right text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
                         {formatDate(contact.lastContactedAt)}

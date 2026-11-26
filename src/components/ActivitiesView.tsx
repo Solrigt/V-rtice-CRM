@@ -8,7 +8,8 @@ import {
   type Contact,
   type Deal,
 } from '../types/crm.ts';
-import { formatDate, isOverdue } from '../lib/format.ts';
+import { isOverdue } from '../lib/format.ts';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface ActivitiesViewProps {
   activities: Activity[];
@@ -31,8 +32,11 @@ export function ActivitiesView({
   onDeleteActivity,
   onOpenNewActivity,
 }: ActivitiesViewProps) {
+  const { t, formatDate } = useLanguage();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'pendientes' | 'completadas' | 'todas'>('pendientes');
+  const [statusFilter, setStatusFilter] = useState<
+    'pendientes' | 'completadas' | 'todas'
+  >('pendientes');
   const [typeFilter, setTypeFilter] = useState<'todas' | ActivityType>('todas');
 
   const companyMap = useMemo(
@@ -75,6 +79,12 @@ export function ActivitiesView({
       });
   }, [activities, search, statusFilter, typeFilter, companyMap, dealMap]);
 
+  const statusLabels: Record<'pendientes' | 'completadas' | 'todas', string> = {
+    pendientes: t.activities.statusPending,
+    completadas: t.activities.statusCompleted,
+    todas: t.activities.statusAll,
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -85,14 +95,14 @@ export function ActivitiesView({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar actividad o empresa..."
+              placeholder={t.activities.searchPlaceholder}
               className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
             />
           </div>
 
           <div
             role="group"
-            aria-label="Filtrar por estado de actividad"
+            aria-label={t.activities.filterStatusAria}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
           >
             {(['pendientes', 'completadas', 'todas'] as const).map((st) => (
@@ -100,27 +110,29 @@ export function ActivitiesView({
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 capitalize ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   statusFilter === st
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {st}
+                {statusLabels[st]}
               </button>
             ))}
           </div>
 
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as 'todas' | ActivityType)}
-            aria-label="Filtrar por tipo de actividad"
+            onChange={(e) =>
+              setTypeFilter(e.target.value as 'todas' | ActivityType)
+            }
+            aria-label={t.activities.filterTypeAria}
             className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-700 cursor-pointer"
           >
-            <option value="todas">Todos los tipos</option>
+            <option value="todas">{t.activities.allTypes}</option>
             {(Object.keys(ACTIVITY_TYPE_LABELS) as ActivityType[]).map((type) => (
               <option key={type} value={type}>
-                {ACTIVITY_TYPE_LABELS[type]}
+                {t.enums.activityType[type]}
               </option>
             ))}
           </select>
@@ -132,7 +144,7 @@ export function ActivitiesView({
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Nueva actividad</span>
+          <span>{t.activities.newActivity}</span>
         </button>
       </div>
 
@@ -140,7 +152,7 @@ export function ActivitiesView({
         {filteredActivities.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-sm text-slate-600 mb-4">
-              No hay actividades que mostrar para este filtro.
+              {t.activities.emptyFiltered}
             </p>
             <button
               type="button"
@@ -148,7 +160,7 @@ export function ActivitiesView({
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Registrar actividad</span>
+              <span>{t.activities.logActivity}</span>
             </button>
           </div>
         ) : (
@@ -170,8 +182,8 @@ export function ActivitiesView({
                       onClick={() => onToggleActivity(act)}
                       aria-label={
                         act.completed
-                          ? `Reabrir actividad: ${act.subject}`
-                          : `Completar actividad: ${act.subject}`
+                          ? t.activities.reopenAria(act.subject)
+                          : t.activities.completeAria(act.subject)
                       }
                       className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                         act.completed
@@ -201,7 +213,7 @@ export function ActivitiesView({
 
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                         <span className="font-medium text-slate-700">
-                          {ACTIVITY_TYPE_LABELS[act.type]}
+                          {t.enums.activityType[act.type]}
                         </span>
                         {company && (
                           <>
@@ -239,12 +251,12 @@ export function ActivitiesView({
                       </p>
                       {overdue && (
                         <p className="text-[11px] font-medium text-red-700 mt-0.5">
-                          Vencida
+                          {t.common.overdue}
                         </p>
                       )}
                       {act.completed && (
                         <p className="text-[11px] text-emerald-700 mt-0.5">
-                          Completada
+                          {t.common.completed}
                         </p>
                       )}
                     </div>
@@ -253,7 +265,7 @@ export function ActivitiesView({
                       <button
                         type="button"
                         onClick={() => onEditActivity(act)}
-                        aria-label={`Editar actividad: ${act.subject}`}
+                        aria-label={t.activities.editAria(act.subject)}
                         className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -261,7 +273,7 @@ export function ActivitiesView({
                       <button
                         type="button"
                         onClick={() => onDeleteActivity(act)}
-                        aria-label={`Eliminar actividad: ${act.subject}`}
+                        aria-label={t.activities.deleteAria(act.subject)}
                         className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

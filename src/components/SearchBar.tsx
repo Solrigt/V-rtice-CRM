@@ -1,4 +1,5 @@
 import { Search, X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 export function normalizeText(value: string): string {
   return value
@@ -57,6 +58,7 @@ export function SearchBar({
   filteredCount,
   entityLabel,
 }: SearchBarProps) {
+  const { t } = useLanguage();
   const hasQuery = value.trim().length > 0;
 
   return (
@@ -81,7 +83,7 @@ export function SearchBar({
           <button
             type="button"
             onClick={() => onChange('')}
-            aria-label="Limpiar búsqueda"
+            aria-label={t.common.clearSearch}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
@@ -91,7 +93,7 @@ export function SearchBar({
 
       {hasQuery && (
         <span className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
-          {filteredCount} de {totalCount} {entityLabel}
+          {filteredCount} {t.common.ofWord} {totalCount} {entityLabel}
         </span>
       )}
     </div>

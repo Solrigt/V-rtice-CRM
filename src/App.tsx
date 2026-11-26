@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
+import { LanguageProvider, useLanguage } from './context/LanguageContext.tsx';
 import { crmApi } from './lib/api.ts';
 import {
   DEAL_STAGES,
@@ -29,6 +30,7 @@ import { ContactsView } from './components/ContactsView.tsx';
 import { CompaniesView } from './components/CompaniesView.tsx';
 import { ActivitiesView } from './components/ActivitiesView.tsx';
 import { CampaignsView } from './components/CampaignsView.tsx';
+import { LanguageToggleButton } from './components/LanguageToggleButton.tsx';
 import {
   ActivityModal,
   CompanyModal,
@@ -74,17 +76,9 @@ type ModalState =
       label: string;
     };
 
-const TAB_LABELS: Record<NavTab, string> = {
-  dashboard: 'Resumen',
-  deals: 'Oportunidades',
-  contacts: 'Contactos',
-  companies: 'Empresas',
-  activities: 'Actividades',
-  campaigns: 'Campañas',
-};
-
 function CrmWorkspace() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -112,27 +106,26 @@ function CrmWorkspace() {
     }, 3200);
   }, []);
 
-  const fetchWorkspace = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoadingData(true);
-    setLoadError(null);
-    try {
-      const data = await crmApi.getWorkspace();
-      setCompanies(data.companies);
-      setContacts(data.contacts);
-      setDeals(data.deals);
-      setActivities(data.activities);
-    } catch (error: unknown) {
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudieron cargar los datos del CRM.'
-      );
-    } finally {
-      setLoadingData(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const fetchWorkspace = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoadingData(true);
+      setLoadError(null);
+      try {
+        const data = await crmApi.getWorkspace();
+        setCompanies(data.companies);
+        setContacts(data.contacts);
+        setDeals(data.deals);
+        setActivities(data.activities);
+      } catch (error: unknown) {
+        setLoadError(error instanceof Error ? error.message : t.toasts.loadError);
+      } finally {
+        setLoadingData(false);
+        setRefreshing(false);
+      }
+    },
+    [t.toasts.loadError]
+  );
 
   useEffect(() => {
     fetchWorkspace(false);
@@ -147,13 +140,9 @@ function CrmWorkspace() {
       setContacts(data.contacts);
       setDeals(data.deals);
       setActivities(data.activities);
-      showToast('Cartera de demostración cargada correctamente.');
+      showToast(t.toasts.seedSuccess);
     } catch (error: unknown) {
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudieron cargar los datos de ejemplo.'
-      );
+      setLoadError(error instanceof Error ? error.message : t.toasts.seedError);
     } finally {
       setSeeding(false);
     }
@@ -180,13 +169,11 @@ function CrmWorkspace() {
         probability: nextProbability,
       });
       setDeals((curr) => curr.map((d) => (d.id === updated.id ? updated : d)));
-      showToast(`Etapa actualizada a ${stageMeta?.label ?? nextStage}.`);
+      showToast(t.toasts.stageUpdated(t.enums.dealStages[nextStage]));
     } catch (error: unknown) {
       setDeals(previousDeals);
       setLoadError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo mover la oportunidad.'
+        error instanceof Error ? error.message : t.toasts.moveDealError
       );
     }
   };
@@ -211,9 +198,7 @@ function CrmWorkspace() {
     } catch (error: unknown) {
       setActivities(previous);
       setLoadError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo actualizar la actividad.'
+        error instanceof Error ? error.message : t.toasts.activityUpdateError
       );
     }
   };
@@ -228,16 +213,16 @@ function CrmWorkspace() {
         setCompanies((curr) =>
           curr.map((c) => (c.id === updated.id ? updated : c))
         );
-        showToast('Empresa actualizada.');
+        showToast(t.toasts.companyUpdated);
       } else {
         const created = await crmApi.createCompany(payload);
         setCompanies((curr) => [created, ...curr]);
-        showToast('Empresa creada.');
+        showToast(t.toasts.companyCreated);
       }
       setModal(null);
     } catch (error: unknown) {
       setModalError(
-        error instanceof Error ? error.message : 'Error al guardar la empresa.'
+        error instanceof Error ? error.message : t.toasts.companySaveError
       );
     } finally {
       setModalSaving(false);
@@ -253,16 +238,16 @@ function CrmWorkspace() {
         setContacts((curr) =>
           curr.map((c) => (c.id === updated.id ? updated : c))
         );
-        showToast('Contacto actualizado.');
+        showToast(t.toasts.contactUpdated);
       } else {
         const created = await crmApi.createContact(payload);
         setContacts((curr) => [created, ...curr]);
-        showToast('Contacto creado.');
+        showToast(t.toasts.contactCreated);
       }
       setModal(null);
     } catch (error: unknown) {
       setModalError(
-        error instanceof Error ? error.message : 'Error al guardar el contacto.'
+        error instanceof Error ? error.message : t.toasts.contactSaveError
       );
     } finally {
       setModalSaving(false);
@@ -276,16 +261,16 @@ function CrmWorkspace() {
       if (modal?.type === 'deal' && modal.initial) {
         const updated = await crmApi.updateDeal(modal.initial.id, payload);
         setDeals((curr) => curr.map((d) => (d.id === updated.id ? updated : d)));
-        showToast('Oportunidad actualizada.');
+        showToast(t.toasts.dealUpdated);
       } else {
         const created = await crmApi.createDeal(payload);
         setDeals((curr) => [created, ...curr]);
-        showToast('Oportunidad creada.');
+        showToast(t.toasts.dealCreated);
       }
       setModal(null);
     } catch (error: unknown) {
       setModalError(
-        error instanceof Error ? error.message : 'Error al guardar la oportunidad.'
+        error instanceof Error ? error.message : t.toasts.dealSaveError
       );
     } finally {
       setModalSaving(false);
@@ -301,16 +286,16 @@ function CrmWorkspace() {
         setActivities((curr) =>
           curr.map((a) => (a.id === updated.id ? updated : a))
         );
-        showToast('Actividad actualizada.');
+        showToast(t.toasts.activityUpdated);
       } else {
         const created = await crmApi.createActivity(payload);
         setActivities((curr) => [created, ...curr]);
-        showToast('Actividad registrada.');
+        showToast(t.toasts.activityCreated);
       }
       setModal(null);
     } catch (error: unknown) {
       setModalError(
-        error instanceof Error ? error.message : 'Error al guardar la actividad.'
+        error instanceof Error ? error.message : t.toasts.activitySaveError
       );
     } finally {
       setModalSaving(false);
@@ -361,15 +346,22 @@ function CrmWorkspace() {
         setSelectedEntity(null);
       }
       setModal(null);
-      showToast('Registro eliminado.');
+      showToast(t.toasts.recordDeleted);
     } catch (error: unknown) {
-      setLoadError(
-        error instanceof Error ? error.message : 'No se pudo eliminar el registro.'
-      );
+      setLoadError(error instanceof Error ? error.message : t.toasts.deleteError);
       setModal(null);
     } finally {
       setModalSaving(false);
     }
+  };
+
+  const tabLabels: Record<NavTab, string> = {
+    dashboard: t.nav.dashboard,
+    deals: t.nav.deals,
+    contacts: t.nav.contacts,
+    companies: t.nav.companies,
+    activities: t.nav.activities,
+    campaigns: t.nav.campaigns,
   };
 
   const navItems: {
@@ -378,17 +370,17 @@ function CrmWorkspace() {
     icon: typeof LayoutDashboard;
     count?: number;
   }[] = [
-    { id: 'dashboard', label: 'Resumen', icon: LayoutDashboard },
-    { id: 'deals', label: 'Oportunidades', icon: Kanban, count: deals.length },
-    { id: 'contacts', label: 'Contactos', icon: Users, count: contacts.length },
-    { id: 'companies', label: 'Empresas', icon: Building2, count: companies.length },
+    { id: 'dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+    { id: 'deals', label: t.nav.deals, icon: Kanban, count: deals.length },
+    { id: 'contacts', label: t.nav.contacts, icon: Users, count: contacts.length },
+    { id: 'companies', label: t.nav.companies, icon: Building2, count: companies.length },
     {
       id: 'activities',
-      label: 'Actividades',
+      label: t.nav.activities,
       icon: CheckSquare,
       count: activities.filter((a) => !a.completed).length,
     },
-    { id: 'campaigns', label: 'Campañas', icon: Mail },
+    { id: 'campaigns', label: t.nav.campaigns, icon: Mail },
   ];
 
   const handlePrimaryHeaderAction = () => {
@@ -401,30 +393,30 @@ function CrmWorkspace() {
 
   const primaryHeaderLabel =
     activeTab === 'companies'
-      ? 'Nueva empresa'
+      ? t.header.newCompany
       : activeTab === 'contacts'
-        ? 'Nuevo contacto'
+        ? t.header.newContact
         : activeTab === 'activities'
-          ? 'Nueva actividad'
-          : 'Nueva oportunidad';
+          ? t.header.newActivity
+          : t.header.newDeal;
 
   const sidebarContent = (
     <div className="h-full flex flex-col bg-white border-r border-slate-200 w-60">
       <div className="h-15 px-5 border-b border-slate-200 flex items-center justify-between shrink-0">
         <span className="text-lg font-bold tracking-tight text-slate-900 font-display whitespace-nowrap">
-          Vértice
+          {t.appName}
         </span>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
-          aria-label="Cerrar menú"
+          aria-label={t.nav.closeMenu}
           className="lg:hidden p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <nav aria-label="Navegación principal" className="flex-1 p-3 space-y-1">
+      <nav aria-label={t.nav.mainAria} className="flex-1 p-3 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -466,7 +458,7 @@ function CrmWorkspace() {
           {user?.photoURL ? (
             <img
               src={user.photoURL}
-              alt={user.displayName || 'Perfil de usuario'}
+              alt={user.displayName || t.nav.userProfileAlt}
               referrerPolicy="no-referrer"
               className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
             />
@@ -477,7 +469,7 @@ function CrmWorkspace() {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-900 truncate">
-              {user?.displayName || 'Cuenta comercial'}
+              {user?.displayName || t.nav.salesAccount}
             </p>
             <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
           </div>
@@ -488,7 +480,7 @@ function CrmWorkspace() {
           className="mt-1 w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-md transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>Cerrar sesión</span>
+          <span>{t.nav.signOut}</span>
         </button>
       </div>
     </div>
@@ -515,42 +507,45 @@ function CrmWorkspace() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract: Breadcrumb on left, max 1-2 actions on right */}
+        {/* Top Bar: Breadcrumb on left, refresh + language switcher + primary action on right */}
         <header className="h-15 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              aria-label="Abrir navegación"
+              aria-label={t.nav.openMenu}
               className="lg:hidden p-1.5 text-slate-600 hover:bg-slate-100 rounded-md cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-400 hidden sm:inline whitespace-nowrap">
-                Vértice
+                {t.appName}
               </span>
               <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
                 /
               </span>
               <h1 className="font-semibold text-slate-900 truncate">
-                {TAB_LABELS[activeTab]}
+                {tabLabels[activeTab]}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => fetchWorkspace(true)}
               disabled={refreshing}
-              aria-label="Actualizar datos"
+              aria-label={t.header.refreshData}
+              title={t.header.refreshData}
               className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
               />
             </button>
+
+            <LanguageToggleButton />
 
             {activeTab === 'dashboard' && (
               <button
@@ -576,7 +571,7 @@ function CrmWorkspace() {
               <button
                 type="button"
                 onClick={() => setLoadError(null)}
-                aria-label="Ocultar aviso"
+                aria-label={t.header.dismissAlert}
                 className="text-red-600 hover:text-red-900 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -823,8 +818,8 @@ function CrmWorkspace() {
 
       {modal?.type === 'delete' && (
         <ConfirmDeleteModal
-          title="Confirmar eliminación"
-          message={`¿Deseas eliminar "${modal.label}" de forma permanente? Esta acción no se puede deshacer.`}
+          title={t.toasts.confirmDeleteTitle}
+          message={t.toasts.confirmDeleteMessage(modal.label)}
           deleting={modalSaving}
           onClose={() => setModal(null)}
           onConfirm={handleConfirmDelete}
@@ -847,15 +842,16 @@ function CrmWorkspace() {
 
 function AppGate() {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
 
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <p className="text-lg font-bold tracking-tight text-slate-900 font-display">
-            Vértice
+            {t.appName}
           </p>
-          <p className="text-xs text-slate-500 mt-2">Cargando espacio de trabajo...</p>
+          <p className="text-xs text-slate-500 mt-2">{t.loadingWorkspace}</p>
         </div>
       </div>
     );
@@ -870,8 +866,10 @@ function AppGate() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppGate />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <AppGate />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

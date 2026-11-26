@@ -1,19 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpDown, Download, ExternalLink, Plus } from 'lucide-react';
-import {
-  COMPANY_STATUS_LABELS,
-  type Company,
-  type CompanyStatus,
-  type Contact,
-  type Deal,
-} from '../types/crm.ts';
-import {
-  exportToCsv,
-  formatCompactCurrency,
-  formatCurrency,
-  getSafeExternalUrl,
-} from '../lib/format.ts';
+import type { Company, CompanyStatus, Contact, Deal } from '../types/crm.ts';
+import { exportToCsv, getSafeExternalUrl } from '../lib/format.ts';
 import { HighlightText, normalizeText, SearchBar } from './SearchBar.tsx';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface CompaniesViewProps {
   companies: Company[];
@@ -32,6 +22,8 @@ export function CompaniesView({
   onSelectCompany,
   onOpenNewCompany,
 }: CompaniesViewProps) {
+  const { t, formatCurrency, formatCompactCurrency, getIndustryLabel } =
+    useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todas' | CompanyStatus>('todas');
   const [sortKey, setSortKey] = useState<SortKey>('name');
@@ -67,18 +59,22 @@ export function CompaniesView({
       return (
         normalizeText(c.name).includes(q) ||
         normalizeText(c.industry).includes(q) ||
+        normalizeText(getIndustryLabel(c.industry)).includes(q) ||
         normalizeText(c.city || '').includes(q) ||
         normalizeText(c.country || '').includes(q)
       );
     });
-  }, [companies, search, statusFilter]);
+  }, [companies, search, statusFilter, getIndustryLabel]);
 
   const sortedCompanies = useMemo(() => {
     return [...filteredCompanies].sort((a, b) => {
       let cmp = 0;
       if (sortKey === 'name') cmp = a.name.localeCompare(b.name);
-      else if (sortKey === 'industry') cmp = a.industry.localeCompare(b.industry);
-      else if (sortKey === 'status') cmp = a.status.localeCompare(b.status);
+      else if (sortKey === 'industry') {
+        cmp = getIndustryLabel(a.industry).localeCompare(
+          getIndustryLabel(b.industry)
+        );
+      } else if (sortKey === 'status') cmp = a.status.localeCompare(b.status);
       else if (sortKey === 'annualRevenue') {
         cmp = (a.annualRevenue || 0) - (b.annualRevenue || 0);
       } else if (sortKey === 'pipeline') {
@@ -88,7 +84,7 @@ export function CompaniesView({
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [filteredCompanies, sortKey, sortDir, statsByCompany]);
+  }, [filteredCompanies, sortKey, sortDir, statsByCompany, getIndustryLabel]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -100,22 +96,10 @@ export function CompaniesView({
   };
 
   const handleExport = () => {
-    const headers = [
-      'Empresa',
-      'Sector',
-      'Estado',
-      'Ciudad',
-      'País',
-      'Teléfono',
-      'Sitio web',
-      'Empleados',
-      'Facturación anual',
-      'Valor comercial',
-    ];
     const rows = sortedCompanies.map((c) => [
       c.name,
-      c.industry,
-      COMPANY_STATUS_LABELS[c.status],
+      getIndustryLabel(c.industry),
+      t.enums.companyStatus[c.status],
       c.city || '',
       c.country || '',
       c.phone || '',
@@ -124,7 +108,7 @@ export function CompaniesView({
       c.annualRevenue ?? '',
       statsByCompany.get(c.id)?.openPipeline || 0,
     ]);
-    exportToCsv('vertice_empresas.csv', headers, rows);
+    exportToCsv(t.companies.csvFilename, t.companies.csvHeaders, rows);
   };
 
   const statusColor = (status: CompanyStatus) => {
@@ -141,16 +125,16 @@ export function CompaniesView({
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="Buscar empresa por nombre, sector o ciudad..."
-            ariaLabel="Buscar empresas por nombre"
+            placeholder={t.companies.searchPlaceholder}
+            ariaLabel={t.companies.searchAria}
             totalCount={companies.length}
             filteredCount={sortedCompanies.length}
-            entityLabel="empresas"
+            entityLabel={t.companies.entityLabel}
           />
 
           <div
             role="group"
-            aria-label="Filtrar empresas por estado"
+            aria-label={t.companies.filterStatusAria}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
           >
             {(['todas', 'prospecto', 'cliente', 'socio', 'inactivo'] as const).map(
@@ -165,7 +149,7 @@ export function CompaniesView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {st === 'todas' ? 'Todas' : COMPANY_STATUS_LABELS[st]}
+                  {st === 'todas' ? t.common.allFem : t.enums.companyStatus[st]}
                 </button>
               )
             )}
@@ -180,7 +164,7 @@ export function CompaniesView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Exportar CSV</span>
+            <span>{t.common.exportCsv}</span>
           </button>
 
           <button
@@ -189,7 +173,7 @@ export function CompaniesView({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nueva empresa</span>
+            <span>{t.companies.newCompany}</span>
           </button>
         </div>
       </div>
@@ -199,8 +183,11 @@ export function CompaniesView({
           <div className="p-12 text-center">
             <p className="text-sm text-slate-600 mb-4">
               {companies.length === 0
-                ? 'Aún no hay empresas registradas en tu cuenta.'
-                : `No hay empresas que coincidan con "${search.trim() || COMPANY_STATUS_LABELS[statusFilter as CompanyStatus]}".`}
+                ? t.companies.emptyDatabase
+                : t.companies.noMatches(
+                    search.trim() ||
+                      t.enums.companyStatus[statusFilter as CompanyStatus]
+                  )}
             </p>
             <div className="flex items-center justify-center gap-2.5">
               {(search.trim() || statusFilter !== 'todas') && (
@@ -212,7 +199,7 @@ export function CompaniesView({
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
                 >
-                  Limpiar filtros
+                  {t.common.clearFilters}
                 </button>
               )}
               <button
@@ -221,7 +208,7 @@ export function CompaniesView({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nueva empresa</span>
+                <span>{t.companies.newCompany}</span>
               </button>
             </div>
           </div>
@@ -236,7 +223,7 @@ export function CompaniesView({
                       onClick={() => handleSort('name')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Empresa</span>
+                      <span>{t.companies.colCompany}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
@@ -246,29 +233,31 @@ export function CompaniesView({
                       onClick={() => handleSort('industry')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Sector</span>
+                      <span>{t.companies.colIndustry}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="py-3 px-4">Ubicación</th>
+                  <th className="py-3 px-4">{t.companies.colLocation}</th>
                   <th className="py-3 px-4">
                     <button
                       type="button"
                       onClick={() => handleSort('status')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                     >
-                      <span>Estado</span>
+                      <span>{t.companies.colStatus}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
-                  <th className="py-3 px-4 text-right">Contactos</th>
+                  <th className="py-3 px-4 text-right">
+                    {t.companies.colContacts}
+                  </th>
                   <th className="py-3 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => handleSort('pipeline')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                     >
-                      <span>Negocio</span>
+                      <span>{t.companies.colPipeline}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
@@ -278,7 +267,7 @@ export function CompaniesView({
                       onClick={() => handleSort('annualRevenue')}
                       className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                     >
-                      <span>Facturación</span>
+                      <span>{t.companies.colRevenue}</span>
                       <ArrowUpDown className="w-3 h-3" />
                     </button>
                   </th>
@@ -315,14 +304,15 @@ export function CompaniesView({
                         )}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                        {company.industry}
+                        {getIndustryLabel(company.industry)}
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
-                        {[company.city, company.country].filter(Boolean).join(', ') || '—'}
+                        {[company.city, company.country].filter(Boolean).join(', ') ||
+                          '—'}
                       </td>
                       <td className="py-3 px-4 text-xs whitespace-nowrap">
                         <span className={statusColor(company.status)}>
-                          {COMPANY_STATUS_LABELS[company.status]}
+                          {t.enums.companyStatus[company.status]}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600">

@@ -13,7 +13,6 @@ import {
 import { crmApi } from '../lib/api.ts';
 import {
   CAMPAIGN_AUDIENCE_LABELS,
-  CAMPAIGN_STATUS_LABELS,
   CAMPAIGN_TEMPLATE_LABELS,
   INDUSTRIES,
   type CampaignAudience,
@@ -26,6 +25,7 @@ import {
   type EmailSettings,
 } from '../types/crm.ts';
 import { getSafeExternalUrl } from '../lib/format.ts';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface CampaignsViewProps {
   companies: Company[];
@@ -35,19 +35,6 @@ interface CampaignsViewProps {
 }
 
 type SubTab = 'list' | 'editor' | 'settings';
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-ES', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
 
 function toLocalDatetimeInputValue(iso: string | null | undefined): string {
   const date = iso ? new Date(iso) : new Date(Date.now() + 60 * 60 * 1000);
@@ -61,11 +48,12 @@ function toLocalDatetimeInputValue(iso: string | null | undefined): string {
 function interpolatePreview(
   template: string,
   contact: Contact | null,
-  companyName: string
+  companyName: string,
+  fallbackJobTitle: string
 ): string {
   const firstName = contact?.firstName || 'Elena';
   const lastName = contact?.lastName || 'Morales';
-  const jobTitle = contact?.jobTitle || 'Directora de Operaciones';
+  const jobTitle = contact?.jobTitle || fallbackJobTitle;
   const company = companyName || 'Grupo Altamira';
 
   return template
@@ -85,6 +73,8 @@ export function CampaignsView({
   onNotify,
   onRefreshContacts,
 }: CampaignsViewProps) {
+  const { t, formatDateTime, getIndustryLabel } = useLanguage();
+
   const [subTab, setSubTab] = useState<SubTab>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -166,15 +156,11 @@ export function CampaignsView({
       setCampaigns(data.campaigns);
       hydrateSettingsForm(data.settings);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudieron cargar las campañas de correo.'
-      );
+      setError(err instanceof Error ? err.message : t.campaigns.loadError);
     } finally {
       setLoading(false);
     }
-  }, [hydrateSettingsForm]);
+  }, [hydrateSettingsForm, t.campaigns.loadError]);
 
   useEffect(() => {
     fetchOverview();
@@ -241,13 +227,11 @@ export function CampaignsView({
   const openNewCampaign = () => {
     setEditingId(null);
     setName('');
-    setSubject('Condiciones preferentes para {{empresa}} este trimestre');
-    setPreviewText('Promoción exclusiva para clientes activos.');
-    setHeadline('Hola {{nombre}}, tenemos una propuesta pensada para {{empresa}}');
-    setBody(
-      'Gracias por confiar en nuestro equipo durante este año.\n\nDurante los próximos 15 días hemos activado una promoción exclusiva para nuestros clientes con condiciones preferentes en ampliación de licencias y servicios adicionales.\n\nSi deseas revisar cómo aplicarla en {{empresa}}, responde directamente a este correo o accede al enlace inferior.'
-    );
-    setCtaLabel('Consultar promoción');
+    setSubject(t.campaigns.defaultNewSubject);
+    setPreviewText(t.campaigns.defaultNewPreview);
+    setHeadline(t.campaigns.defaultNewHeadline);
+    setBody(t.campaigns.defaultNewBody);
+    setCtaLabel(t.campaigns.defaultNewCta);
     setCtaUrl('');
     setTemplateStyle(settings?.defaultTemplate || 'editorial');
     setAudienceFilter('clientes');
@@ -290,25 +274,23 @@ export function CampaignsView({
     setEditorError(null);
 
     if (deliveryPlan === 'now' && matchedEditorRecipients.length === 0) {
-      setEditorError(
-        'No hay contactos con correo electrónico válido en el segmento seleccionado.'
-      );
+      setEditorError(t.campaigns.valNoValidContacts);
       return;
     }
 
     let scheduledAtIso: string | null = null;
     if (deliveryPlan === 'schedule') {
       if (!scheduledLocal) {
-        setEditorError('Selecciona la fecha y hora para programar el envío.');
+        setEditorError(t.campaigns.valSelectDate);
         return;
       }
       const parsedDate = new Date(scheduledLocal);
       if (Number.isNaN(parsedDate.getTime())) {
-        setEditorError('La fecha y hora programada no es válida.');
+        setEditorError(t.campaigns.valInvalidDate);
         return;
       }
       if (parsedDate.getTime() < Date.now()) {
-        setEditorError('La fecha programada debe ser posterior al momento actual.');
+        setEditorError(t.campaigns.valFutureDate);
         return;
       }
       scheduledAtIso = parsedDate.toISOString();
@@ -345,21 +327,21 @@ export function CampaignsView({
       if (deliveryPlan === 'now') {
         onNotify(
           saved.deliveryMode === 'smtp'
-            ? `Campaña enviada a ${saved.sentCount} destinatarios.`
-            : `Campaña registrada en modo prueba (${saved.sentCount} destinatarios).`
+            ? t.campaigns.toastSentSmtp(saved.sentCount)
+            : t.campaigns.toastSentTest(saved.sentCount)
         );
         void onRefreshContacts();
       } else if (deliveryPlan === 'schedule') {
-        onNotify(`Envío programado para el ${formatDateTime(saved.scheduledAt)}.`);
+        onNotify(t.campaigns.toastScheduled(formatDateTime(saved.scheduledAt)));
       } else {
-        onNotify('Borrador de campaña guardado.');
+        onNotify(t.campaigns.toastDraftSaved);
       }
 
       setSubTab('list');
       setEditingId(null);
     } catch (err: unknown) {
       setEditorError(
-        err instanceof Error ? err.message : 'No se pudo guardar la campaña.'
+        err instanceof Error ? err.message : t.campaigns.toastSaveError
       );
     } finally {
       setSavingCampaign(false);
@@ -376,14 +358,12 @@ export function CampaignsView({
       );
       onNotify(
         updated.deliveryMode === 'smtp'
-          ? `Campaña enviada a ${updated.sentCount} destinatarios.`
-          : `Campaña ejecutada en modo prueba (${updated.sentCount} destinatarios).`
+          ? t.campaigns.toastSentSmtp(updated.sentCount)
+          : t.campaigns.toastSentTest(updated.sentCount)
       );
       void onRefreshContacts();
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'No se pudo enviar la campaña.'
-      );
+      setError(err instanceof Error ? err.message : t.campaigns.toastSendError);
     } finally {
       setSendingId(null);
     }
@@ -399,11 +379,9 @@ export function CampaignsView({
       setCampaigns((curr) =>
         curr.map((c) => (c.id === updated.id ? updated : c))
       );
-      onNotify('Programación cancelada. La campaña volvió a estado borrador.');
+      onNotify(t.campaigns.toastScheduleCancelled);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'No se pudo cancelar la programación.'
-      );
+      setError(err instanceof Error ? err.message : t.campaigns.toastCancelError);
     }
   };
 
@@ -415,9 +393,7 @@ export function CampaignsView({
       const rows = await crmApi.getCampaignRecipients(campaign.id);
       setReportRecipients(rows);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'No se pudo cargar el informe de envío.'
-      );
+      setError(err instanceof Error ? err.message : t.campaigns.toastReportError);
     } finally {
       setLoadingReport(false);
     }
@@ -433,11 +409,9 @@ export function CampaignsView({
         setReportCampaign(null);
       }
       setDeleteTarget(null);
-      onNotify('Campaña eliminada.');
+      onNotify(t.campaigns.toastDeleted);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'No se pudo eliminar la campaña.'
-      );
+      setError(err instanceof Error ? err.message : t.campaigns.toastDeleteError);
     } finally {
       setDeleting(false);
     }
@@ -459,10 +433,10 @@ export function CampaignsView({
       });
       setSettings(saved);
       hydrateSettingsForm(saved);
-      onNotify('Configuración de envío guardada.');
+      onNotify(t.campaigns.toastSettingsSaved);
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : 'No se pudo guardar la configuración.'
+        err instanceof Error ? err.message : t.campaigns.toastSettingsError
       );
     } finally {
       setSavingSettings(false);
@@ -504,7 +478,8 @@ export function CampaignsView({
   const statusTone = (status: CampaignStatus) => {
     if (status === 'enviada') return 'text-emerald-700 font-medium';
     if (status === 'programada') return 'text-blue-700 font-medium';
-    if (status === 'parcial' || status === 'enviando') return 'text-amber-700 font-medium';
+    if (status === 'parcial' || status === 'enviando')
+      return 'text-amber-700 font-medium';
     if (status === 'fallida') return 'text-red-700 font-medium';
     return 'text-slate-600';
   };
@@ -531,7 +506,7 @@ export function CampaignsView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Secciones de campañas"
+          aria-label={t.campaigns.sectionsAria}
           className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg self-start"
         >
           <button
@@ -546,7 +521,7 @@ export function CampaignsView({
             }`}
           >
             <Mail className="w-3.5 h-3.5" />
-            <span>Campañas</span>
+            <span>{t.campaigns.tabList}</span>
           </button>
           <button
             type="button"
@@ -562,7 +537,9 @@ export function CampaignsView({
             }`}
           >
             <CalendarClock className="w-3.5 h-3.5" />
-            <span>{editingId ? 'Editar campaña' : 'Redactar y programar'}</span>
+            <span>
+              {editingId ? t.campaigns.tabEdit : t.campaigns.tabCompose}
+            </span>
           </button>
           <button
             type="button"
@@ -576,7 +553,7 @@ export function CampaignsView({
             }`}
           >
             <Settings className="w-3.5 h-3.5" />
-            <span>Configuración</span>
+            <span>{t.campaigns.tabSettings}</span>
           </button>
         </div>
 
@@ -587,7 +564,7 @@ export function CampaignsView({
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nueva campaña</span>
+            <span>{t.campaigns.newCampaign}</span>
           </button>
         )}
       </div>
@@ -601,7 +578,7 @@ export function CampaignsView({
           <button
             type="button"
             onClick={() => setError(null)}
-            aria-label="Cerrar error"
+            aria-label={t.campaigns.closeError}
             className="text-red-600 hover:text-red-900 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -614,31 +591,37 @@ export function CampaignsView({
         <>
           <section className="bg-white border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
             <div className="p-5">
-              <p className="text-xs font-medium text-slate-500">Campañas totales</p>
+              <p className="text-xs font-medium text-slate-500">
+                {t.campaigns.kpiTotal}
+              </p>
               <p className="mt-1.5 text-2xl font-semibold font-mono tabular-nums text-slate-900">
                 {metrics.totalCampaigns}
               </p>
             </div>
             <div className="p-5">
-              <p className="text-xs font-medium text-slate-500">Envíos programados</p>
+              <p className="text-xs font-medium text-slate-500">
+                {t.campaigns.kpiScheduled}
+              </p>
               <p className="mt-1.5 text-2xl font-semibold font-mono tabular-nums text-blue-700">
                 {metrics.scheduledCount}
               </p>
             </div>
             <div className="p-5">
-              <p className="text-xs font-medium text-slate-500">Correos procesados</p>
+              <p className="text-xs font-medium text-slate-500">
+                {t.campaigns.kpiProcessed}
+              </p>
               <p className="mt-1.5 text-2xl font-semibold font-mono tabular-nums text-emerald-700">
                 {metrics.deliveredTotal}
               </p>
             </div>
             <div className="p-5">
               <p className="text-xs font-medium text-slate-500">
-                Clientes con correo activo
+                {t.campaigns.kpiReachableClients}
               </p>
               <p className="mt-1.5 text-2xl font-semibold font-mono tabular-nums text-slate-900">
                 {totalReachableClients}
                 <span className="text-xs font-sans font-normal text-slate-500 ml-1.5">
-                  de {totalReachableAll} contactos
+                  {t.campaigns.ofContacts(totalReachableAll)}
                 </span>
               </p>
             </div>
@@ -647,15 +630,15 @@ export function CampaignsView({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div
               role="group"
-              aria-label="Filtrar campañas por estado"
+              aria-label={t.campaigns.filterStatusAria}
               className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
             >
               {(
                 [
-                  { id: 'todas', label: 'Todas' },
-                  { id: 'borrador', label: 'Borradores' },
-                  { id: 'programada', label: 'Programadas' },
-                  { id: 'enviada', label: 'Enviadas' },
+                  { id: 'todas', label: t.campaigns.filterAll },
+                  { id: 'borrador', label: t.campaigns.filterDrafts },
+                  { id: 'programada', label: t.campaigns.filterScheduled },
+                  { id: 'enviada', label: t.campaigns.filterSent },
                 ] as const
               ).map((item) => (
                 <button
@@ -675,7 +658,7 @@ export function CampaignsView({
 
             {!smtpConfigured && (
               <p className="text-xs text-slate-500">
-                Modo prueba activo · Configura variables SMTP en Secrets para envío externo real
+                {t.campaigns.testModeBanner}
               </p>
             )}
           </div>
@@ -685,8 +668,8 @@ export function CampaignsView({
               <div className="p-12 text-center">
                 <p className="text-sm text-slate-600 mb-4">
                   {campaigns.length === 0
-                    ? 'Aún no has creado ninguna campaña promocional de correo.'
-                    : 'No hay campañas en esta categoría.'}
+                    ? t.campaigns.emptyNone
+                    : t.campaigns.emptyCategory}
                 </p>
                 <button
                   type="button"
@@ -694,7 +677,7 @@ export function CampaignsView({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Crear primera campaña</span>
+                  <span>{t.campaigns.createFirst}</span>
                 </button>
               </div>
             ) : (
@@ -702,12 +685,20 @@ export function CampaignsView({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-500">
-                      <th className="py-3 px-4">Campaña y asunto</th>
-                      <th className="py-3 px-4">Audiencia</th>
-                      <th className="py-3 px-4">Estado</th>
-                      <th className="py-3 px-4">Programación / Envío</th>
-                      <th className="py-3 px-4 text-right">Destinatarios</th>
-                      <th className="py-3 px-4 text-right">Acciones</th>
+                      <th className="py-3 px-4">
+                        {t.campaigns.colCampaignSubject}
+                      </th>
+                      <th className="py-3 px-4">{t.campaigns.colAudience}</th>
+                      <th className="py-3 px-4">{t.campaigns.colStatus}</th>
+                      <th className="py-3 px-4">
+                        {t.campaigns.colScheduleSend}
+                      </th>
+                      <th className="py-3 px-4 text-right">
+                        {t.campaigns.colRecipients}
+                      </th>
+                      <th className="py-3 px-4 text-right">
+                        {t.campaigns.colActions}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-sm">
@@ -739,22 +730,25 @@ export function CampaignsView({
                             </p>
                           </td>
                           <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
-                            <span>{CAMPAIGN_AUDIENCE_LABELS[camp.audienceFilter]}</span>
+                            <span>
+                              {t.enums.campaignAudience[camp.audienceFilter]}
+                            </span>
                             {camp.industryFilter &&
                               camp.industryFilter !== 'todas' && (
                                 <span className="block text-slate-400 mt-0.5">
-                                  Sector: {camp.industryFilter}
+                                  {t.campaigns.industryPrefix}{' '}
+                                  {getIndustryLabel(camp.industryFilter)}
                                 </span>
                               )}
                           </td>
                           <td className="py-3.5 px-4 text-xs whitespace-nowrap">
                             <span className={statusTone(camp.status)}>
-                              {CAMPAIGN_STATUS_LABELS[camp.status]}
+                              {t.enums.campaignStatus[camp.status]}
                             </span>
                             {camp.deliveryMode === 'simulado' &&
                               camp.status === 'enviada' && (
                                 <span className="block text-[11px] text-slate-400 mt-0.5">
-                                  Registro en prueba
+                                  {t.campaigns.testRecordBadge}
                                 </span>
                               )}
                           </td>
@@ -763,7 +757,7 @@ export function CampaignsView({
                               ? formatDateTime(camp.sentAt)
                               : camp.scheduledAt
                                 ? formatDateTime(camp.scheduledAt)
-                                : 'Sin programar'}
+                                : t.campaigns.unscheduled}
                           </td>
                           <td className="py-3.5 px-4 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
                             {camp.sentAt ? (
@@ -771,7 +765,7 @@ export function CampaignsView({
                                 {camp.sentCount}/{camp.totalRecipients}
                                 {camp.failedCount > 0 && (
                                   <span className="text-red-700 ml-1">
-                                    ({camp.failedCount} err.)
+                                    ({camp.failedCount} {t.campaigns.errShort})
                                   </span>
                                 )}
                               </span>
@@ -786,12 +780,14 @@ export function CampaignsView({
                                   type="button"
                                   disabled={sendingId === camp.id}
                                   onClick={() => handleSendNowFromList(camp)}
-                                  title="Enviar ahora"
+                                  title={t.campaigns.sendNowTitle}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 rounded cursor-pointer disabled:opacity-50"
                                 >
                                   <Send className="w-3.5 h-3.5" />
                                   <span>
-                                    {sendingId === camp.id ? 'Enviando...' : 'Enviar'}
+                                    {sendingId === camp.id
+                                      ? t.campaigns.sending
+                                      : t.campaigns.send}
                                   </span>
                                 </button>
                               )}
@@ -801,25 +797,25 @@ export function CampaignsView({
                                   onClick={() => handleCancelSchedule(camp)}
                                   className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded cursor-pointer"
                                 >
-                                  Pausar
+                                  {t.campaigns.pause}
                                 </button>
                               )}
                               {hasLog && (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenReport(camp)}
-                                  title="Ver informe de destinatarios"
+                                  title={t.campaigns.reportTitle}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
-                                  <span>Informe</span>
+                                  <span>{t.campaigns.report}</span>
                                 </button>
                               )}
                               {canEdit && (
                                 <button
                                   type="button"
                                   onClick={() => openEditCampaign(camp)}
-                                  aria-label={`Editar campaña ${camp.name}`}
+                                  aria-label={t.campaigns.editAria(camp.name)}
                                   className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -828,7 +824,7 @@ export function CampaignsView({
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(camp)}
-                                aria-label={`Eliminar campaña ${camp.name}`}
+                                aria-label={t.campaigns.deleteAria(camp.name)}
                                 className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -857,10 +853,12 @@ export function CampaignsView({
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
-                  {editingId ? 'Editar campaña promocional' : 'Nueva campaña promocional'}
+                  {editingId
+                    ? t.campaigns.editorEditTitle
+                    : t.campaigns.editorNewTitle}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Personaliza el mensaje, segmenta los clientes y define la fecha de envío
+                  {t.campaigns.editorSubtitle}
                 </p>
               </div>
               <button
@@ -871,7 +869,7 @@ export function CampaignsView({
                 }}
                 className="text-xs font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
               >
-                Volver al listado
+                {t.campaigns.backToList}
               </button>
             </div>
 
@@ -883,18 +881,22 @@ export function CampaignsView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Nombre interno de la campaña *</label>
+                <label className={labelCls}>
+                  {t.campaigns.internalNameLabel}
+                </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Promoción Renovación Q4"
+                  placeholder={t.campaigns.internalNamePlaceholder}
                   className={inputCls}
                 />
               </div>
               <div>
-                <label className={labelCls}>Diseño de plantilla</label>
+                <label className={labelCls}>
+                  {t.campaigns.templateStyleLabel}
+                </label>
                 <select
                   value={templateStyle}
                   onChange={(e) =>
@@ -903,10 +905,12 @@ export function CampaignsView({
                   className={inputCls}
                 >
                   {(
-                    Object.keys(CAMPAIGN_TEMPLATE_LABELS) as CampaignTemplateStyle[]
+                    Object.keys(
+                      CAMPAIGN_TEMPLATE_LABELS
+                    ) as CampaignTemplateStyle[]
                   ).map((tpl) => (
                     <option key={tpl} value={tpl}>
-                      {CAMPAIGN_TEMPLATE_LABELS[tpl]}
+                      {t.enums.campaignTemplate[tpl]}
                     </option>
                   ))}
                 </select>
@@ -917,19 +921,19 @@ export function CampaignsView({
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-slate-900">
-                  Destinatarios
+                  {t.campaigns.recipientsHeading}
                 </h3>
                 <span className="text-xs font-mono tabular-nums text-blue-700 font-medium">
                   {matchedEditorRecipients.length}{' '}
                   {matchedEditorRecipients.length === 1
-                    ? 'destinatario válido'
-                    : 'destinatarios válidos'}
+                    ? t.campaigns.validRecipientSingular
+                    : t.campaigns.validRecipientPlural}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Segmento de clientes</label>
+                  <label className={labelCls}>{t.campaigns.segmentLabel}</label>
                   <select
                     value={audienceFilter}
                     onChange={(e) =>
@@ -937,26 +941,26 @@ export function CampaignsView({
                     }
                     className={inputCls}
                   >
-                    {(Object.keys(CAMPAIGN_AUDIENCE_LABELS) as CampaignAudience[]).map(
-                      (aud) => (
-                        <option key={aud} value={aud}>
-                          {CAMPAIGN_AUDIENCE_LABELS[aud]}
-                        </option>
-                      )
-                    )}
+                    {(
+                      Object.keys(CAMPAIGN_AUDIENCE_LABELS) as CampaignAudience[]
+                    ).map((aud) => (
+                      <option key={aud} value={aud}>
+                        {t.enums.campaignAudience[aud]}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>Sector de empresa</label>
+                  <label className={labelCls}>{t.campaigns.industryLabel}</label>
                   <select
                     value={industryFilter}
                     onChange={(e) => setIndustryFilter(e.target.value)}
                     className={inputCls}
                   >
-                    <option value="todas">Todos los sectores</option>
+                    <option value="todas">{t.campaigns.allIndustries}</option>
                     {INDUSTRIES.map((ind) => (
                       <option key={ind} value={ind}>
-                        {ind}
+                        {getIndustryLabel(ind)}
                       </option>
                     ))}
                   </select>
@@ -965,18 +969,18 @@ export function CampaignsView({
 
               {matchedEditorRecipients.length > 0 ? (
                 <p className="text-xs text-slate-500 truncate">
-                  Incluye:{' '}
+                  {t.campaigns.includesPrefix}{' '}
                   {matchedEditorRecipients
                     .slice(0, 4)
                     .map((c) => `${c.firstName} ${c.lastName} (${c.email})`)
                     .join(' · ')}
                   {matchedEditorRecipients.length > 4
-                    ? ` · y ${matchedEditorRecipients.length - 4} más`
+                    ? t.campaigns.andMore(matchedEditorRecipients.length - 4)
                     : ''}
                 </p>
               ) : (
                 <p className="text-xs text-amber-700">
-                  No hay contactos activos con dirección de correo en este segmento.
+                  {t.campaigns.noSegmentContacts}
                 </p>
               )}
             </div>
@@ -984,36 +988,38 @@ export function CampaignsView({
             {/* Email Content */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <div>
-                <label className={labelCls}>Asunto del correo *</label>
+                <label className={labelCls}>{t.campaigns.subjectLabel}</label>
                 <input
                   type="text"
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Oferta exclusiva para {{empresa}}"
+                  placeholder={t.campaigns.subjectPlaceholder}
                   className={inputCls}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Titular principal *</label>
+                  <label className={labelCls}>{t.campaigns.headlineLabel}</label>
                   <input
                     type="text"
                     required
                     value={headline}
                     onChange={(e) => setHeadline(e.target.value)}
-                    placeholder="Hola {{nombre}}, descubre nuestra promoción"
+                    placeholder={t.campaigns.headlinePlaceholder}
                     className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Texto de preencabezado</label>
+                  <label className={labelCls}>
+                    {t.campaigns.previewTextLabel}
+                  </label>
                   <input
                     type="text"
                     value={previewText}
                     onChange={(e) => setPreviewText(e.target.value)}
-                    placeholder="Resumen breve visible en la bandeja de entrada"
+                    placeholder={t.campaigns.previewTextPlaceholder}
                     className={inputCls}
                   />
                 </div>
@@ -1022,7 +1028,7 @@ export function CampaignsView({
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <label className="text-xs font-medium text-slate-700">
-                    Contenido promocional *
+                    {t.campaigns.bodyLabel}
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {['{{nombre}}', '{{apellidos}}', '{{empresa}}', '{{cargo}}'].map(
@@ -1050,22 +1056,24 @@ export function CampaignsView({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Texto del botón (opcional)</label>
+                  <label className={labelCls}>
+                    {t.campaigns.ctaLabelField}
+                  </label>
                   <input
                     type="text"
                     value={ctaLabel}
                     onChange={(e) => setCtaLabel(e.target.value)}
-                    placeholder="Ej. Ver condiciones"
+                    placeholder={t.campaigns.ctaLabelPlaceholder}
                     className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Enlace del botón (https://...)</label>
+                  <label className={labelCls}>{t.campaigns.ctaUrlField}</label>
                   <input
                     type="text"
                     value={ctaUrl}
                     onChange={(e) => setCtaUrl(e.target.value)}
-                    placeholder="https://tuempresa.es/promocion"
+                    placeholder={t.campaigns.ctaUrlPlaceholder}
                     className={inputCls}
                   />
                 </div>
@@ -1075,30 +1083,30 @@ export function CampaignsView({
             {/* Scheduling & Dispatch Mode */}
             <div className="pt-4 border-t border-slate-200 space-y-4">
               <h3 className="text-xs font-semibold text-slate-900">
-                Programación del envío
+                {t.campaigns.scheduleHeading}
               </h3>
 
               <div
                 role="group"
-                aria-label="Cuándo enviar la campaña"
+                aria-label={t.campaigns.whenToSendAria}
                 className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
               >
                 {(
                   [
                     {
                       id: 'schedule',
-                      label: 'Programar fecha',
-                      desc: 'Envío automático en la fecha elegida',
+                      label: t.campaigns.planScheduleTitle,
+                      desc: t.campaigns.planScheduleDesc,
                     },
                     {
                       id: 'now',
-                      label: 'Enviar ahora',
-                      desc: 'Despacho inmediato al guardar',
+                      label: t.campaigns.planNowTitle,
+                      desc: t.campaigns.planNowDesc,
                     },
                     {
                       id: 'draft',
-                      label: 'Guardar borrador',
-                      desc: 'Revisar antes de enviar',
+                      label: t.campaigns.planDraftTitle,
+                      desc: t.campaigns.planDraftDesc,
                     },
                   ] as const
                 ).map((option) => (
@@ -1113,14 +1121,18 @@ export function CampaignsView({
                     }`}
                   >
                     <p className="text-xs font-semibold">{option.label}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{option.desc}</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {option.desc}
+                    </p>
                   </button>
                 ))}
               </div>
 
               {deliveryPlan === 'schedule' && (
                 <div className="max-w-xs">
-                  <label className={labelCls}>Fecha y hora programada *</label>
+                  <label className={labelCls}>
+                    {t.campaigns.scheduledDateLabel}
+                  </label>
                   <input
                     type="datetime-local"
                     required
@@ -1141,7 +1153,7 @@ export function CampaignsView({
                 }}
                 className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
               >
-                Cancelar
+                {t.common.cancel}
               </button>
               <button
                 type="submit"
@@ -1155,12 +1167,12 @@ export function CampaignsView({
                 )}
                 <span>
                   {savingCampaign
-                    ? 'Procesando...'
+                    ? t.campaigns.processing
                     : deliveryPlan === 'now'
-                      ? `Enviar a ${matchedEditorRecipients.length} destinatarios`
+                      ? t.campaigns.sendToCount(matchedEditorRecipients.length)
                       : deliveryPlan === 'schedule'
-                        ? 'Programar envío'
-                        : 'Guardar borrador'}
+                        ? t.campaigns.scheduleSendBtn
+                        : t.campaigns.saveDraftBtn}
                 </span>
               </button>
             </div>
@@ -1170,28 +1182,33 @@ export function CampaignsView({
           <div className="xl:col-span-5 bg-white border border-slate-200 rounded-lg overflow-hidden sticky top-20">
             <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-slate-900">
-                Vista previa personalizada
+                {t.campaigns.previewTitle}
               </p>
               <span className="text-[11px] text-slate-500 truncate max-w-[200px]">
                 {previewContact
                   ? `${previewContact.firstName} ${previewContact.lastName}`
-                  : 'Ejemplo'}
+                  : t.campaigns.previewSample}
               </span>
             </div>
 
             <div className="px-5 py-3 border-b border-slate-200 text-xs space-y-1 bg-white">
               <p className="text-slate-500 truncate">
-                <span className="font-medium text-slate-700">De:</span>{' '}
-                {settings?.senderName || 'Equipo Comercial'}
+                <span className="font-medium text-slate-700">
+                  {t.campaigns.previewFrom}
+                </span>{' '}
+                {settings?.senderName || t.campaigns.previewDefaultSender}
                 {settings?.replyTo ? ` <${settings.replyTo}>` : ''}
               </p>
               <p className="text-slate-500 truncate">
-                <span className="font-medium text-slate-700">Asunto:</span>{' '}
+                <span className="font-medium text-slate-700">
+                  {t.campaigns.previewSubject}
+                </span>{' '}
                 <span className="text-slate-900 font-medium">
                   {interpolatePreview(
-                    subject || 'Sin asunto',
+                    subject || t.campaigns.previewNoSubject,
                     previewContact,
-                    previewCompanyName
+                    previewCompanyName,
+                    t.campaigns.previewSampleJobTitle
                   )}
                 </span>
               </p>
@@ -1204,27 +1221,29 @@ export function CampaignsView({
               <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
                 <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                   <span className="text-sm font-bold text-slate-900 font-display">
-                    {settings?.senderName || 'Equipo Comercial'}
+                    {settings?.senderName || t.campaigns.previewDefaultSender}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    {CAMPAIGN_TEMPLATE_LABELS[templateStyle]}
+                    {t.enums.campaignTemplate[templateStyle]}
                   </span>
                 </div>
 
                 <div className="p-6 space-y-4">
                   <h3 className="text-lg font-semibold text-slate-900 leading-snug">
                     {interpolatePreview(
-                      headline || 'Titular de la promoción',
+                      headline || t.campaigns.previewDefaultHeadline,
                       previewContact,
-                      previewCompanyName
+                      previewCompanyName,
+                      t.campaigns.previewSampleJobTitle
                     )}
                   </h3>
 
                   <div className="text-sm text-slate-600 leading-relaxed space-y-3 whitespace-pre-line">
                     {interpolatePreview(
-                      body || 'Escribe aquí el contenido promocional...',
+                      body || t.campaigns.previewDefaultBody,
                       previewContact,
-                      previewCompanyName
+                      previewCompanyName,
+                      t.campaigns.previewSampleJobTitle
                     )}
                   </div>
 
@@ -1272,7 +1291,7 @@ export function CampaignsView({
                   {settings?.footerAddress && <p>{settings.footerAddress}</p>}
                   <p>
                     {settings?.unsubscribeText ||
-                      'Si no deseas recibir más promociones comerciales, responde indicando tu baja.'}
+                      t.campaigns.previewDefaultUnsubscribe}
                   </p>
                 </div>
               </div>
@@ -1290,32 +1309,32 @@ export function CampaignsView({
           >
             <div className="pb-4 border-b border-slate-200">
               <h2 className="text-base font-semibold text-slate-900">
-                Configuración de envíos masivos
+                {t.campaigns.settingsTitle}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Define la identidad del remitente, firma corporativa, plantilla base y tamaño de lote
+                {t.campaigns.settingsSubtitle}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Nombre del remitente *</label>
+                <label className={labelCls}>{t.campaigns.senderNameLabel}</label>
                 <input
                   type="text"
                   required
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="Equipo Comercial Vértice"
+                  placeholder={t.campaigns.senderNamePlaceholder}
                   className={inputCls}
                 />
               </div>
               <div>
-                <label className={labelCls}>Correo de respuesta (Reply-To)</label>
+                <label className={labelCls}>{t.campaigns.replyToLabel}</label>
                 <input
                   type="email"
                   value={replyTo}
                   onChange={(e) => setReplyTo(e.target.value)}
-                  placeholder="comercial@tuempresa.es"
+                  placeholder={t.campaigns.replyToPlaceholder}
                   className={inputCls}
                 />
               </div>
@@ -1323,7 +1342,9 @@ export function CampaignsView({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Plantilla predeterminada</label>
+                <label className={labelCls}>
+                  {t.campaigns.defaultTemplateLabel}
+                </label>
                 <select
                   value={defaultTemplate}
                   onChange={(e) =>
@@ -1332,18 +1353,18 @@ export function CampaignsView({
                   className={inputCls}
                 >
                   {(
-                    Object.keys(CAMPAIGN_TEMPLATE_LABELS) as CampaignTemplateStyle[]
+                    Object.keys(
+                      CAMPAIGN_TEMPLATE_LABELS
+                    ) as CampaignTemplateStyle[]
                   ).map((tpl) => (
                     <option key={tpl} value={tpl}>
-                      {CAMPAIGN_TEMPLATE_LABELS[tpl]}
+                      {t.enums.campaignTemplate[tpl]}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={labelCls}>
-                  Destinatarios por lote (1–100)
-                </label>
+                <label className={labelCls}>{t.campaigns.batchSizeLabel}</label>
                 <input
                   type="number"
                   min={1}
@@ -1357,29 +1378,31 @@ export function CampaignsView({
             </div>
 
             <div>
-              <label className={labelCls}>Firma corporativa</label>
+              <label className={labelCls}>{t.campaigns.signatureLabel}</label>
               <textarea
                 rows={3}
                 value={companySignature}
                 onChange={(e) => setCompanySignature(e.target.value)}
-                placeholder={'Dirección Comercial\nTeléfono: +34 910 000 000'}
+                placeholder={t.campaigns.signaturePlaceholder}
                 className={inputCls}
               />
             </div>
 
             <div>
-              <label className={labelCls}>Dirección o pie de empresa</label>
+              <label className={labelCls}>
+                {t.campaigns.footerAddressLabel}
+              </label>
               <input
                 type="text"
                 value={footerAddress}
                 onChange={(e) => setFooterAddress(e.target.value)}
-                placeholder="Calle Serrano 45, 28001 Madrid, España"
+                placeholder={t.campaigns.footerAddressPlaceholder}
                 className={inputCls}
               />
             </div>
 
             <div>
-              <label className={labelCls}>Aviso legal y opción de baja *</label>
+              <label className={labelCls}>{t.campaigns.unsubscribeLabel}</label>
               <textarea
                 rows={2}
                 required
@@ -1395,26 +1418,27 @@ export function CampaignsView({
                 disabled={savingSettings}
                 className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 rounded-md cursor-pointer"
               >
-                {savingSettings ? 'Guardando...' : 'Guardar configuración'}
+                {savingSettings ? t.common.saving : t.campaigns.saveSettingsBtn}
               </button>
             </div>
           </form>
 
           <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-lg p-6 space-y-4">
             <h3 className="text-sm font-semibold text-slate-900">
-              Servidor de salida SMTP
+              {t.campaigns.smtpSidebarTitle}
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               {smtpConfigured
-                ? 'El servidor SMTP está configurado en las variables de entorno del servidor. Las campañas inmediatas y programadas se entregan directamente a los buzones de los destinatarios.'
-                : 'Las credenciales SMTP se gestionan de forma segura únicamente en el servidor. Mientras no estén definidas, las campañas se ejecutan en modo prueba y guardan el registro completo de destinatarios.'}
+                ? t.campaigns.smtpConfiguredDesc
+                : t.campaigns.smtpUnconfiguredDesc}
             </p>
             <div className="pt-3 border-t border-slate-200 text-xs space-y-1.5">
               <p className="font-medium text-slate-800">
-                Variables en Settings → Secrets:
+                {t.campaigns.smtpSecretsHeading}
               </p>
               <p className="font-mono text-[11px] text-slate-600 leading-relaxed">
-                SMTP_HOST · SMTP_PORT · SMTP_SECURE · SMTP_USER · SMTP_PASS · SMTP_FROM
+                SMTP_HOST · SMTP_PORT · SMTP_SECURE · SMTP_USER · SMTP_PASS ·
+                SMTP_FROM
               </p>
             </div>
           </aside>
@@ -1437,20 +1461,22 @@ export function CampaignsView({
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-slate-900 truncate">
-                  Informe de envío · {reportCampaign.name}
+                  {t.campaigns.reportModalTitle(reportCampaign.name)}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
-                  {reportCampaign.sentCount} procesados de{' '}
-                  {reportCampaign.totalRecipients} ·{' '}
-                  {reportCampaign.deliveryMode === 'smtp'
-                    ? 'Entrega SMTP'
-                    : 'Modo prueba'}
+                  {t.campaigns.reportProcessedSummary(
+                    reportCampaign.sentCount,
+                    reportCampaign.totalRecipients,
+                    reportCampaign.deliveryMode === 'smtp'
+                      ? t.campaigns.deliveryModeSmtp
+                      : t.campaigns.deliveryModeTest
+                  )}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReportCampaign(null)}
-                aria-label="Cerrar informe"
+                aria-label={t.campaigns.closeReportAria}
                 className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -1460,20 +1486,28 @@ export function CampaignsView({
             <div className="flex-1 overflow-y-auto">
               {loadingReport ? (
                 <p className="p-8 text-center text-xs text-slate-500">
-                  Cargando detalle de destinatarios...
+                  {t.campaigns.loadingReport}
                 </p>
               ) : reportRecipients.length === 0 ? (
                 <p className="p-8 text-center text-xs text-slate-500">
-                  Sin registros de entrega disponibles.
+                  {t.campaigns.noDeliveryLogs}
                 </p>
               ) : (
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                      <th className="py-2.5 px-4 font-medium">Destinatario</th>
-                      <th className="py-2.5 px-4 font-medium">Correo</th>
-                      <th className="py-2.5 px-4 font-medium">Estado</th>
-                      <th className="py-2.5 px-4 font-medium text-right">Fecha</th>
+                      <th className="py-2.5 px-4 font-medium">
+                        {t.campaigns.reportColRecipient}
+                      </th>
+                      <th className="py-2.5 px-4 font-medium">
+                        {t.campaigns.reportColEmail}
+                      </th>
+                      <th className="py-2.5 px-4 font-medium">
+                        {t.campaigns.reportColStatus}
+                      </th>
+                      <th className="py-2.5 px-4 font-medium text-right">
+                        {t.campaigns.reportColDate}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -1504,13 +1538,9 @@ export function CampaignsView({
                                     : 'text-slate-500'
                             }
                           >
-                            {r.status === 'enviado'
-                              ? 'Enviado'
-                              : r.status === 'simulado'
-                                ? 'Registrado (prueba)'
-                                : r.status === 'error'
-                                  ? r.errorMessage || 'Error'
-                                  : 'Pendiente'}
+                            {r.status === 'error'
+                              ? r.errorMessage || t.enums.recipientStatus.error
+                              : t.enums.recipientStatus[r.status]}
                           </span>
                         </td>
                         <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap">
@@ -1540,10 +1570,10 @@ export function CampaignsView({
             className="w-full max-w-md bg-white border border-slate-200 rounded-lg shadow-xl p-6"
           >
             <h2 className="text-base font-semibold text-slate-900 mb-2">
-              Eliminar campaña
+              {t.campaigns.deleteModalTitle}
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed mb-6">
-              ¿Deseas eliminar la campaña &ldquo;{deleteTarget.name}&rdquo; y su historial de entregas? Esta acción no se puede deshacer.
+              {t.campaigns.deleteModalMessage(deleteTarget.name)}
             </p>
             <div className="flex justify-end gap-2.5">
               <button
@@ -1552,7 +1582,7 @@ export function CampaignsView({
                 onClick={() => setDeleteTarget(null)}
                 className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
               >
-                Cancelar
+                {t.common.cancel}
               </button>
               <button
                 type="button"
@@ -1560,7 +1590,7 @@ export function CampaignsView({
                 onClick={handleDeleteCampaign}
                 className="px-4 py-2 text-xs font-medium text-white bg-red-700 hover:bg-red-800 disabled:bg-red-400 rounded-md cursor-pointer"
               >
-                {deleting ? 'Eliminando...' : 'Eliminar'}
+                {deleting ? t.common.deleting : t.common.delete}
               </button>
             </div>
           </div>

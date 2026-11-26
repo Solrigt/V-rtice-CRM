@@ -1,64 +1,68 @@
-# Vértice CRM
+# V-rtice CRM
 
-**Vértice CRM** is a modern, full-stack Customer Relationship Management web application designed for commercial teams to manage accounts, contacts, sales pipelines, daily follow-up activities, and scheduled bulk email campaigns—backed by a relational **PostgreSQL** database and **Firebase Authentication**.
+**V-rtice CRM** is a modern, bilingual (English / Spanish), full-stack Customer Relationship Management web application designed for commercial teams to manage accounts, contacts, sales pipelines, daily follow-up activities, and scheduled bulk email campaigns—backed by a relational **PostgreSQL** database and **Firebase Authentication**.
 
 ---
 
 ## Visual Overview
 
 ### Executive Dashboard & 30-Day Conversion Funnel
-Track active pipeline value, weighted forecast, closed-won revenue, win rate, and overdue tasks at a glance. Compare **Sales Volume by Stage** (with a Total vs. Weighted toggle) alongside a **30-Day Conversion Funnel** built with Recharts.
+Track active pipeline value, weighted forecast, closed-won revenue, win rate, and overdue tasks at a glance. Compare **Sales Volume by Stage** (with a Total vs. Weighted toggle) alongside a **30-Day Conversion Funnel** built with Recharts, and switch languages on the fly between English (`EN`) and Spanish (`ES`) right from the top header.
 
-![Vértice CRM Executive Dashboard](./src/assets/images/screenshot_dashboard_1795705107871.jpg)
+![V-rtice CRM Executive Dashboard](./src/assets/images/vrtice_dashboard_en_1795705785865.jpg)
 
 ### Sales Pipeline (Drag-and-Drop Kanban & Table View)
-Visualize every opportunity across pipeline stages (*Lead*, *Qualified*, *Proposal*, *Negotiation*, *Closed Won*, and *Closed Lost*), drag deals between columns with instant PostgreSQL persistence, or switch to a sortable tabular view.
+Visualize every opportunity across pipeline stages (*Prospecting*, *Qualification*, *Proposal*, *Negotiation*, *Won*, and *Lost*), drag deals between columns with instant PostgreSQL persistence, or switch to a sortable tabular view with CSV export.
 
-![Vértice CRM Sales Pipeline Kanban Board](./src/assets/images/screenshot_pipeline_1795705109913.jpg)
+![V-rtice CRM Sales Pipeline Kanban Board](./src/assets/images/vrtice_pipeline_en_1795705789493.jpg)
 
 ### Contacts & Companies Directory with Real-Time Search
 Browse client organizations and decision-makers with instant, accent-insensitive name filtering, inline match highlighting, and a 360° slide-over detail drawer showing linked deals, contacts, and activity history.
 
-![Vértice CRM Contacts Directory](./src/assets/images/screenshot_contacts_1795705112839.jpg)
+![V-rtice CRM Contacts Directory](./src/assets/images/vrtice_contacts_en_1795705790323.jpg)
 
 ### Bulk Promotional Email Campaigns & Scheduler
 Design, segment, preview, and schedule mass promotional emails for your clients directly from the CRM, with dynamic personalization variables, live recipient previews, configurable sender profiles, and per-recipient delivery logs.
 
-![Vértice CRM Bulk Email Campaigns and Scheduler](./src/assets/images/screenshot_campaigns_1795705114355.jpg)
+![V-rtice CRM Bulk Email Campaigns and Scheduler](./src/assets/images/vrtice_campaigns_en_1795705791803.jpg)
 
 ---
 
 ## Key Features
 
-### 1. Executive Dashboard & Data Visualization
+### 1. Instant Bilingual Interface (EN / ES)
+- **Header Language Toggle**: Located right next to the data refresh button in the top-right header (and on the login screen), displaying the active language's ISO code (`EN` / `ES`) alongside the UK or Spain flag icon.
+- **Full Localization**: Clicking the button immediately translates every view, navigation tab, chart tooltip, form field, modal, drawer, status label, CSV export header, and date/currency format, persisting your preference locally.
+
+### 2. Executive Dashboard & Data Visualization
 - **Real-Time KPI Cards**: Active pipeline value, probability-weighted forecast, closed-won revenue, win rate, and pending/overdue activity counters.
 - **Sales Volume by Stage (`BarChart`)**: Interactive Recharts bar chart comparing total vs. probability-weighted revenue across every stage.
 - **30-Day Conversion Funnel (`FunnelChart`)**: Tracks opportunity progression and conversion drop-off rates over the last 30 days.
 - **Priority Feed**: Highlights upcoming meetings, calls, and closing opportunities directly on the overview screen.
 
-### 2. Opportunity Pipeline Management
+### 3. Opportunity Pipeline Management
 - **Interactive Kanban Board**: Drag and drop opportunities between stages with automatic probability updates and database synchronization.
 - **Tabular Pipeline View**: Sortable table with stage badges, expected close dates, assigned company/contact links, and quick editing.
 - **Full CRUD Workflows**: Create, edit, and delete deals with strict server-side Zod validation.
 
-### 3. Contacts & Companies Management
+### 4. Contacts & Companies Management
 - **Real-Time Search Bar**: Instant, accent-insensitive filtering by name across both Contacts and Companies, featuring live result counts, clear-search controls, and visual highlight matching.
 - **Structured Directory**: Store company industry, size, website, phone, location, and linked contacts with job titles, lead status, and contact details.
 - **360° Detail Drawer**: Click any company, contact, or deal to inspect full profile metadata, linked records, and activity timeline without leaving your current view.
 
-### 4. Activities & Follow-Up Agenda
+### 5. Activities & Follow-Up Agenda
 - **Multi-Type Activity Tracking**: Log calls, emails, meetings, and tasks linked to specific contacts, companies, or deals.
-- **Status & Due-Date Filtering**: Quickly filter overdue, due-today, upcoming, and completed items, and mark tasks complete in a single click.
+- **Status & Due-Date Filtering**: Quickly filter pending, completed, and all items by activity type, and mark tasks complete in a single click.
 
-### 5. Bulk Promotional Email Campaigns & Scheduler
+### 6. Bulk Promotional Email Campaigns & Scheduler
 - **Campaign Composer**: Build promotional announcements with subject lines, preview text, rich body content, and configurable CTA buttons.
-- **Audience Segmentation**: Target all contacts, filter by lead status, filter by company, or manually select individual recipients.
+- **Audience Segmentation**: Target all clients, all contacts with email, qualified leads, contacted leads, or new contacts, with optional company industry filtering.
 - **Dynamic Personalization Variables**: Insert `{{nombre}}`, `{{apellidos}}`, `{{empresa}}`, and `{{cargo}}` tags that resolve per recipient with a real-time **Live Preview** panel.
-- **Immediate & Scheduled Dispatch**: Send campaigns immediately or schedule them for a specific date and time via an automated background dispatcher polling every 30 seconds.
-- **Configurable Sender Settings & SMTP Support**: Customize sender name, reply-to email, signature, and unsubscribe footer per workspace. Sends real emails via **Nodemailer** when SMTP environment variables are configured, or runs transparently in recorded dry-run test mode when SMTP is omitted.
+- **Immediate & Scheduled Dispatch**: Send campaigns immediately or schedule them for a specific date and time via an automated background dispatcher.
+- **Configurable Sender Settings & SMTP Support**: Customize sender name, reply-to email, signature, batch size, and unsubscribe footer per workspace. Sends real emails via **Nodemailer** when SMTP environment variables are configured, or runs transparently in recorded test mode when SMTP is omitted.
 - **Delivery Reporting**: Inspect per-campaign metrics (total targeted, sent, failed, pending) and individual recipient delivery logs.
 
-### 6. Authentication & Multi-User Isolation
+### 7. Authentication & Multi-User Isolation
 - **Google Sign-In (Firebase Authentication)**: Verified on every API request using `firebase-admin` Bearer ID tokens.
 - **Strict Tenant Isolation**: Every SQL query is scoped to the authenticated user's ID, ensuring each user's companies, contacts, deals, activities, and campaigns remain private.
 
@@ -90,7 +94,7 @@ Managed via Drizzle ORM in `src/db/schema.ts`:
 
 ## Self-Hosting Installation Guide
 
-Follow these steps to deploy **Vértice CRM** on your own Linux server, VPS, or cloud VM.
+Follow these steps to deploy **V-rtice CRM** on your own Linux server, VPS, or cloud VM.
 
 ### Prerequisites
 - **Node.js 22+** (supports running `node server.ts` natively with type stripping; on Node.js 20, run with `npx tsx server.ts`).
@@ -104,8 +108,8 @@ Follow these steps to deploy **Vértice CRM** on your own Linux server, VPS, or 
 ### Step 1: Clone the Repository & Install Dependencies
 
 ```bash
-git clone <YOUR_REPOSITORY_URL> vertice-crm
-cd vertice-crm
+git clone <YOUR_REPOSITORY_URL> v-rtice-crm
+cd v-rtice-crm
 npm install
 ```
 
@@ -116,21 +120,21 @@ npm install
 Connect to PostgreSQL as a superuser (`psql -U postgres`) and create the database along with an admin user (for schema migrations) and an application user (for runtime queries):
 
 ```sql
-CREATE DATABASE vertice_crm;
+CREATE DATABASE v_rtice_crm;
 
-CREATE USER vertice_admin WITH PASSWORD 'CHANGE_ME_STRONG_ADMIN_PASSWORD';
-CREATE USER vertice_app WITH PASSWORD 'CHANGE_ME_STRONG_APP_PASSWORD';
+CREATE USER vrtice_admin WITH PASSWORD 'CHANGE_ME_STRONG_ADMIN_PASSWORD';
+CREATE USER vrtice_app WITH PASSWORD 'CHANGE_ME_STRONG_APP_PASSWORD';
 
-GRANT ALL PRIVILEGES ON DATABASE vertice_crm TO vertice_admin;
+GRANT ALL PRIVILEGES ON DATABASE v_rtice_crm TO vrtice_admin;
 
-\c vertice_crm
+\c v_rtice_crm
 
-GRANT ALL ON SCHEMA public TO vertice_admin;
-GRANT USAGE ON SCHEMA public TO vertice_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE vertice_admin IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO vertice_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE vertice_admin IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO vertice_app;
+GRANT ALL ON SCHEMA public TO vrtice_admin;
+GRANT USAGE ON SCHEMA public TO vrtice_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE vrtice_admin IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO vrtice_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE vrtice_admin IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO vrtice_app;
 ```
 
 ---
@@ -154,7 +158,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE vertice_admin IN SCHEMA public
 ```
 
 5. **Backend Token Verification (Non-GCP Servers)**:
-   In **Project Settings -> Service Accounts**, click **Generate new private key** to download a JSON credentials file. Store it securely outside your web root (e.g., `/etc/vertice-crm/firebase-service-account.json`) with restricted permissions (`chmod 600`) and reference it in `.env` via `GOOGLE_APPLICATION_CREDENTIALS`.
+   In **Project Settings -> Service Accounts**, click **Generate new private key** to download a JSON credentials file. Store it securely outside your web root (e.g., `/etc/v-rtice-crm/firebase-service-account.json`) with restricted permissions (`chmod 600`) and reference it in `.env` via `GOOGLE_APPLICATION_CREDENTIALS`.
 
 ---
 
@@ -170,16 +174,16 @@ APP_URL="https://crm.yourdomain.com"
 
 # PostgreSQL Runtime Connection
 SQL_HOST="127.0.0.1"
-SQL_DB_NAME="vertice_crm"
-SQL_USER="vertice_app"
+SQL_DB_NAME="v_rtice_crm"
+SQL_USER="vrtice_app"
 SQL_PASSWORD="CHANGE_ME_STRONG_APP_PASSWORD"
 
 # PostgreSQL Admin Credentials (used only by Drizzle Kit migrations)
-SQL_ADMIN_USER="vertice_admin"
+SQL_ADMIN_USER="vrtice_admin"
 SQL_ADMIN_PASSWORD="CHANGE_ME_STRONG_ADMIN_PASSWORD"
 
 # Firebase Admin SDK Credentials (required outside Google Cloud)
-GOOGLE_APPLICATION_CREDENTIALS="/etc/vertice-crm/firebase-service-account.json"
+GOOGLE_APPLICATION_CREDENTIALS="/etc/v-rtice-crm/firebase-service-account.json"
 
 # Optional SMTP Configuration for Live Bulk Email Campaigns
 # If omitted, campaigns execute in safe dry-run mode and log all recipients.
@@ -188,7 +192,7 @@ SMTP_PORT="587"
 SMTP_SECURE="false"
 SMTP_USER="your-smtp-username"
 SMTP_PASS="your-smtp-password"
-SMTP_FROM="Vértice CRM <noreply@yourdomain.com>"
+SMTP_FROM="V-rtice CRM <noreply@yourdomain.com>"
 ```
 
 ---
@@ -235,7 +239,7 @@ npm start
 
 ```bash
 npm install -g pm2
-pm2 start server.ts --name vertice-crm --interpreter node --env production
+pm2 start server.ts --name v-rtice-crm --interpreter node --env production
 pm2 save
 pm2 startup
 ```

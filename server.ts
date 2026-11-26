@@ -711,7 +711,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Vértice CRM server running on http://0.0.0.0:${PORT}`);
+    console.log(`V-rtice CRM server running on http://0.0.0.0:${PORT}`);
   });
 }
 

@@ -8,7 +8,6 @@ import {
   Search,
 } from 'lucide-react';
 import {
-  DEAL_PRIORITY_LABELS,
   DEAL_STAGES,
   type Company,
   type Contact,
@@ -16,7 +15,8 @@ import {
   type DealPriority,
   type DealStage,
 } from '../types/crm.ts';
-import { exportToCsv, formatCurrency, formatDate } from '../lib/format.ts';
+import { exportToCsv } from '../lib/format.ts';
+import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface DealsViewProps {
   deals: Deal[];
@@ -37,6 +37,7 @@ export function DealsView({
   onMoveStage,
   onOpenNewDeal,
 }: DealsViewProps) {
+  const { t, formatCurrency, formatDate } = useLanguage();
   const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'todas' | DealPriority>('todas');
@@ -102,35 +103,23 @@ export function DealsView({
   };
 
   const handleExport = () => {
-    const headers = [
-      'Oportunidad',
-      'Empresa',
-      'Contacto',
-      'Importe',
-      'Moneda',
-      'Etapa',
-      'Probabilidad (%)',
-      'Prioridad',
-      'Cierre previsto',
-    ];
     const rows = sortedDeals.map((d) => {
       const company = d.companyId ? companyMap.get(d.companyId)?.name || '' : '';
       const contact = d.contactId ? contactMap.get(d.contactId) : null;
       const contactName = contact ? `${contact.firstName} ${contact.lastName}` : '';
-      const stageLabel = DEAL_STAGES.find((s) => s.id === d.stage)?.label || d.stage;
       return [
         d.title,
         company,
         contactName,
         d.value,
         d.currency,
-        stageLabel,
+        t.enums.dealStages[d.stage],
         d.probability,
-        DEAL_PRIORITY_LABELS[d.priority],
+        t.enums.dealPriority[d.priority],
         d.expectedCloseDate || '',
       ];
     });
-    exportToCsv('vertice_oportunidades.csv', headers, rows);
+    exportToCsv(t.deals.csvFilename, t.deals.csvHeaders, rows);
   };
 
   return (
@@ -144,14 +133,14 @@ export function DealsView({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar oportunidad, empresa o contacto..."
+              placeholder={t.deals.searchPlaceholder}
               className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
             />
           </div>
 
           <div
             role="group"
-            aria-label="Filtrar por prioridad"
+            aria-label={t.deals.filterPriorityAria}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
           >
             {(['todas', 'alta', 'media', 'baja'] as const).map((level) => (
@@ -165,7 +154,7 @@ export function DealsView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {level === 'todas' ? 'Todas' : DEAL_PRIORITY_LABELS[level]}
+                {level === 'todas' ? t.common.allFem : t.enums.dealPriority[level]}
               </button>
             ))}
           </div>
@@ -174,7 +163,7 @@ export function DealsView({
         <div className="flex items-center gap-2.5 shrink-0">
           <div
             role="group"
-            aria-label="Cambiar vista"
+            aria-label={t.deals.switchViewAria}
             className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg"
           >
             <button
@@ -187,7 +176,7 @@ export function DealsView({
               }`}
             >
               <Kanban className="w-3.5 h-3.5" />
-              <span>Tablero</span>
+              <span>{t.deals.board}</span>
             </button>
             <button
               type="button"
@@ -199,7 +188,7 @@ export function DealsView({
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              <span>Tabla</span>
+              <span>{t.deals.table}</span>
             </button>
           </div>
 
@@ -210,7 +199,7 @@ export function DealsView({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Exportar CSV</span>
+            <span>{t.common.exportCsv}</span>
           </button>
 
           <button
@@ -219,7 +208,7 @@ export function DealsView({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nueva oportunidad</span>
+            <span>{t.deals.newDeal}</span>
           </button>
         </div>
       </div>
@@ -229,6 +218,7 @@ export function DealsView({
         <div className="overflow-x-auto pb-4">
           <div className="grid grid-cols-6 gap-4 min-w-[1260px]">
             {DEAL_STAGES.map((stage) => {
+              const stageLabel = t.enums.dealStages[stage.id];
               const stageDeals = filteredDeals.filter((d) => d.stage === stage.id);
               const stageSum = stageDeals.reduce((sum, d) => sum + d.value, 0);
               const isDropActive = dropTargetStage === stage.id;
@@ -265,7 +255,7 @@ export function DealsView({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-xs font-semibold text-slate-900 truncate">
-                          {stage.label}
+                          {stageLabel}
                         </h3>
                         <span className="text-xs text-slate-400 font-mono tabular-nums">
                           {stageDeals.length}
@@ -278,7 +268,7 @@ export function DealsView({
                     <button
                       type="button"
                       onClick={() => onOpenNewDeal(stage.id)}
-                      aria-label={`Añadir oportunidad en ${stage.label}`}
+                      aria-label={t.deals.addDealInStageAria(stageLabel)}
                       className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -289,7 +279,7 @@ export function DealsView({
                   <div className="p-2.5 space-y-2.5 flex-1">
                     {stageDeals.length === 0 ? (
                       <p className="text-xs text-slate-400 text-center py-8 px-2">
-                        Sin oportunidades
+                        {t.deals.noDealsInStage}
                       </p>
                     ) : (
                       stageDeals.map((deal) => {
@@ -312,7 +302,7 @@ export function DealsView({
                               {deal.title}
                             </p>
                             <p className="text-xs text-slate-500 mt-1 truncate">
-                              {company ? company.name : 'Cuenta sin asignar'}
+                              {company ? company.name : t.deals.unassignedAccount}
                             </p>
 
                             <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-baseline justify-between gap-2">
@@ -334,7 +324,7 @@ export function DealsView({
                                       : 'text-slate-500'
                                 }
                               >
-                                {DEAL_PRIORITY_LABELS[deal.priority]}
+                                {t.enums.dealPriority[deal.priority]}
                               </span>
                               <span className="font-mono tabular-nums">
                                 {formatDate(deal.expectedCloseDate)}
@@ -356,7 +346,7 @@ export function DealsView({
           {sortedDeals.length === 0 ? (
             <div className="p-12 text-center">
               <p className="text-sm text-slate-600 mb-4">
-                No se encontraron oportunidades con los filtros actuales.
+                {t.deals.noDealsFiltered}
               </p>
               <button
                 type="button"
@@ -364,7 +354,7 @@ export function DealsView({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Nueva oportunidad</span>
+                <span>{t.deals.newDeal}</span>
               </button>
             </div>
           ) : (
@@ -378,20 +368,20 @@ export function DealsView({
                         onClick={() => handleSort('title')}
                         className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer"
                       >
-                        <span>Oportunidad</span>
+                        <span>{t.deals.colDeal}</span>
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
-                    <th className="py-3 px-4">Empresa</th>
-                    <th className="py-3 px-4">Etapa</th>
-                    <th className="py-3 px-4">Prioridad</th>
+                    <th className="py-3 px-4">{t.deals.colCompany}</th>
+                    <th className="py-3 px-4">{t.deals.colStage}</th>
+                    <th className="py-3 px-4">{t.deals.colPriority}</th>
                     <th className="py-3 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => handleSort('value')}
                         className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                       >
-                        <span>Importe</span>
+                        <span>{t.deals.colAmount}</span>
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
@@ -401,7 +391,7 @@ export function DealsView({
                         onClick={() => handleSort('probability')}
                         className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                       >
-                        <span>Prob.</span>
+                        <span>{t.deals.colProb}</span>
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
@@ -411,7 +401,7 @@ export function DealsView({
                         onClick={() => handleSort('expectedCloseDate')}
                         className="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer ml-auto"
                       >
-                        <span>Cierre</span>
+                        <span>{t.deals.colClose}</span>
                         <ArrowUpDown className="w-3 h-3" />
                       </button>
                     </th>
@@ -443,7 +433,7 @@ export function DealsView({
                             onChange={(e) =>
                               onMoveStage(deal, e.target.value as DealStage)
                             }
-                            aria-label={`Cambiar etapa de ${deal.title}`}
+                            aria-label={t.deals.changeStageAria(deal.title)}
                             className={`text-xs font-medium bg-transparent border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-blue-700 cursor-pointer ${
                               deal.stage === 'ganada'
                                 ? 'text-emerald-700'
@@ -454,7 +444,7 @@ export function DealsView({
                           >
                             {DEAL_STAGES.map((st) => (
                               <option key={st.id} value={st.id}>
-                                {st.label}
+                                {t.enums.dealStages[st.id]}
                               </option>
                             ))}
                           </select>
@@ -469,7 +459,7 @@ export function DealsView({
                                   : 'text-slate-600'
                             }
                           >
-                            {DEAL_PRIORITY_LABELS[deal.priority]}
+                            {t.enums.dealPriority[deal.priority]}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 whitespace-nowrap">

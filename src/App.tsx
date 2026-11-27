@@ -19,6 +19,8 @@ import { crmApi } from './lib/api.ts';
 import {
   DEAL_STAGES,
   type Activity,
+  type BulkCompanyImportResult,
+  type BulkContactImportResult,
   type Company,
   type Contact,
   type Deal,
@@ -255,6 +257,42 @@ function CrmWorkspace() {
       );
     } finally {
       setModalSaving(false);
+    }
+  };
+
+  const handleBulkContactsImported = (result: BulkContactImportResult) => {
+    if (result.companies.length > 0) {
+      setCompanies((curr) => [...result.companies, ...curr]);
+    }
+    if (result.contacts.length > 0) {
+      setContacts((curr) => [...result.contacts, ...curr]);
+    }
+    if (result.importedCount === 0 && result.skippedCount > 0) {
+      showToast(t.contacts.importModal.toastAllSkipped(result.skippedCount));
+    } else {
+      showToast(
+        t.contacts.importModal.toastSuccess(
+          result.importedCount,
+          result.companiesCreatedCount,
+          result.skippedCount
+        )
+      );
+    }
+  };
+
+  const handleBulkCompaniesImported = (result: BulkCompanyImportResult) => {
+    if (result.companies.length > 0) {
+      setCompanies((curr) => [...result.companies, ...curr]);
+    }
+    if (result.importedCount === 0 && result.skippedCount > 0) {
+      showToast(t.companies.importModal.toastAllSkipped(result.skippedCount));
+    } else {
+      showToast(
+        t.companies.importModal.toastSuccess(
+          result.importedCount,
+          result.skippedCount
+        )
+      );
     }
   };
 
@@ -661,6 +699,7 @@ function CrmWorkspace() {
                     setModalError(null);
                     setModal({ type: 'contact' });
                   }}
+                  onBulkImported={handleBulkContactsImported}
                 />
               )}
 
@@ -676,6 +715,7 @@ function CrmWorkspace() {
                     setModalError(null);
                     setModal({ type: 'company' });
                   }}
+                  onBulkImported={handleBulkCompaniesImported}
                 />
               )}
 

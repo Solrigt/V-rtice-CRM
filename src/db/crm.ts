@@ -178,6 +178,83 @@ export async function deleteCompany(userId: number, id: number) {
   }
 }
 
+export async function bulkImportCompanies(
+  userId: number,
+  rows: Array<{
+    name: string;
+    industry: string;
+    website?: string | null;
+    phone?: string | null;
+    city?: string | null;
+    country?: string | null;
+    employees?: number | null;
+    annualRevenue?: number | null;
+    status: string;
+    notes?: string | null;
+  }>,
+  options: {
+    skipDuplicatesByName: boolean;
+  }
+) {
+  try {
+    const existingCompanies = await db
+      .select({ name: companies.name })
+      .from(companies)
+      .where(eq(companies.userId, userId));
+
+    const knownNames = new Set<string>();
+    for (const comp of existingCompanies) {
+      knownNames.add(comp.name.trim().toLowerCase());
+    }
+
+    const rowsToImport: typeof rows = [];
+    let skippedCount = 0;
+
+    for (const row of rows) {
+      const key = row.name.trim().toLowerCase();
+      if (options.skipDuplicatesByName && knownNames.has(key)) {
+        skippedCount += 1;
+        continue;
+      }
+      knownNames.add(key);
+      rowsToImport.push(row);
+    }
+
+    let insertedCompanies: (typeof companies.$inferSelect)[] = [];
+    if (rowsToImport.length > 0) {
+      insertedCompanies = await db
+        .insert(companies)
+        .values(
+          rowsToImport.map((row) => ({
+            userId,
+            name: row.name,
+            industry: row.industry || 'Tecnología',
+            website: row.website || null,
+            phone: row.phone || null,
+            city: row.city || null,
+            country: row.country || null,
+            employees: row.employees ?? null,
+            annualRevenue: row.annualRevenue ?? null,
+            status: row.status,
+            notes: row.notes || null,
+          }))
+        )
+        .returning();
+    }
+
+    return {
+      importedCount: insertedCompanies.length,
+      skippedCount,
+      companies: insertedCompanies,
+    };
+  } catch (error) {
+    console.error('Database error in bulkImportCompanies:', error);
+    throw new Error('No se pudo completar la importación masiva de empresas.', {
+      cause: error,
+    });
+  }
+}
+
 // Contacts CRUD
 export async function listContacts(userId: number) {
   try {
@@ -281,6 +358,135 @@ export async function deleteContact(userId: number, id: number) {
   } catch (error) {
     console.error('Database error in deleteContact:', error);
     throw new Error('No se pudo eliminar el contacto.', { cause: error });
+  }
+}
+
+export async function bulkImportContacts(
+  userId: number,
+  rows: Array<{
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+    jobTitle?: string | null;
+    companyName?: string | null;
+    status: string;
+    source: string;
+    notes?: string | null;
+  }>,
+  options: {
+    skipDuplicatesByEmail: boolean;
+    createMissingCompanies: boolean;
+  }
+) {
+  try {
+    const [existingCompanies, existingContacts] = await Promise.all([
+      db
+        .select({ id: companies.id, name: companies.name })
+        .from(companies)
+        .where(eq(companies.userId, userId)),
+      db
+        .select({ email: contacts.email })
+        .from(contacts)
+        .where(eq(contacts.userId, userId)),
+    ]);
+
+    const companyIdByName = new Map<string, number>();
+    for (const comp of existingCompanies) {
+      companyIdByName.set(comp.name.trim().toLowerCase(), comp.id);
+    }
+
+    const knownEmails = new Set<string>();
+    for (const c of existingContacts) {
+      if (c.email) knownEmails.add(c.email.trim().toLowerCase());
+    }
+
+    // Filter duplicates first so we only create companies for contacts that will actually be imported
+    const rowsToImport: typeof rows = [];
+    let skippedCount = 0;
+
+    for (const row of rows) {
+      const normalizedEmail = row.email?.trim().toLowerCase() || '';
+      if (options.skipDuplicatesByEmail && normalizedEmail) {
+        if (knownEmails.has(normalizedEmail)) {
+          skippedCount += 1;
+          continue;
+        }
+        knownEmails.add(normalizedEmail);
+      }
+      rowsToImport.push(row);
+    }
+
+    // Optionally create missing companies referenced by imported contacts
+    let createdCompanies: (typeof companies.$inferSelect)[] = [];
+    if (options.createMissingCompanies && rowsToImport.length > 0) {
+      const missingCompanyNames = new Map<string, string>();
+      for (const row of rowsToImport) {
+        const rawName = row.companyName?.trim();
+        if (!rawName) continue;
+        const key = rawName.toLowerCase();
+        if (!companyIdByName.has(key) && !missingCompanyNames.has(key)) {
+          missingCompanyNames.set(key, rawName);
+        }
+      }
+
+      if (missingCompanyNames.size > 0) {
+        createdCompanies = await db
+          .insert(companies)
+          .values(
+            Array.from(missingCompanyNames.values()).map((name) => ({
+              userId,
+              name,
+              industry: 'Consultoría y Servicios',
+              status: 'prospecto',
+              country: 'España',
+            }))
+          )
+          .returning();
+
+        for (const created of createdCompanies) {
+          companyIdByName.set(created.name.trim().toLowerCase(), created.id);
+        }
+      }
+    }
+
+    let insertedContacts: (typeof contacts.$inferSelect)[] = [];
+    if (rowsToImport.length > 0) {
+      insertedContacts = await db
+        .insert(contacts)
+        .values(
+          rowsToImport.map((row) => {
+            const compKey = row.companyName?.trim().toLowerCase() || '';
+            const companyId = compKey ? (companyIdByName.get(compKey) ?? null) : null;
+            return {
+              userId,
+              companyId,
+              firstName: row.firstName,
+              lastName: row.lastName,
+              email: row.email || null,
+              phone: row.phone || null,
+              jobTitle: row.jobTitle || null,
+              status: row.status,
+              source: row.source,
+              notes: row.notes || null,
+            };
+          })
+        )
+        .returning();
+    }
+
+    return {
+      importedCount: insertedContacts.length,
+      skippedCount,
+      companiesCreatedCount: createdCompanies.length,
+      contacts: insertedContacts,
+      companies: createdCompanies,
+    };
+  } catch (error) {
+    console.error('Database error in bulkImportContacts:', error);
+    throw new Error('No se pudo completar la importación masiva de contactos.', {
+      cause: error,
+    });
   }
 }
 

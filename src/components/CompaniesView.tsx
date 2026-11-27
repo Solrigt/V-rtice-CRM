@@ -1,8 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, Download, ExternalLink, Plus } from 'lucide-react';
-import type { Company, CompanyStatus, Contact, Deal } from '../types/crm.ts';
+import { ArrowUpDown, Download, ExternalLink, Plus, Upload } from 'lucide-react';
+import type {
+  BulkCompanyImportResult,
+  Company,
+  CompanyStatus,
+  Contact,
+  Deal,
+} from '../types/crm.ts';
 import { exportToCsv, getSafeExternalUrl } from '../lib/format.ts';
 import { HighlightText, normalizeText, SearchBar } from './SearchBar.tsx';
+import { ImportCompaniesModal } from './ImportCompaniesModal.tsx';
 import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface CompaniesViewProps {
@@ -11,6 +18,7 @@ interface CompaniesViewProps {
   deals: Deal[];
   onSelectCompany: (company: Company) => void;
   onOpenNewCompany: () => void;
+  onBulkImported: (result: BulkCompanyImportResult) => void;
 }
 
 type SortKey = 'name' | 'industry' | 'status' | 'pipeline' | 'annualRevenue';
@@ -21,6 +29,7 @@ export function CompaniesView({
   deals,
   onSelectCompany,
   onOpenNewCompany,
+  onBulkImported,
 }: CompaniesViewProps) {
   const { t, formatCurrency, formatCompactCurrency, getIndustryLabel } =
     useLanguage();
@@ -28,6 +37,7 @@ export function CompaniesView({
   const [statusFilter, setStatusFilter] = useState<'todas' | CompanyStatus>('todas');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   const statsByCompany = useMemo(() => {
     const map = new Map<number, { contactsCount: number; openPipeline: number }>();
@@ -159,6 +169,15 @@ export function CompaniesView({
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{t.companies.importCsvBtn}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExport}
             disabled={sortedCompanies.length === 0}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -202,6 +221,14 @@ export function CompaniesView({
                   {t.common.clearFilters}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setImportModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t.companies.importCsvBtn}</span>
+              </button>
               <button
                 type="button"
                 onClick={onOpenNewCompany}
@@ -336,6 +363,17 @@ export function CompaniesView({
           </div>
         )}
       </div>
+
+      {importModalOpen && (
+        <ImportCompaniesModal
+          existingCompanies={companies}
+          onClose={() => setImportModalOpen(false)}
+          onImported={(result) => {
+            onBulkImported(result);
+            setImportModalOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import type {
   ContactStatus,
   DealPriority,
   DealStage,
+  TemplateCategory,
 } from '../types/crm.ts';
 import {
   formatCompactCurrency as baseFormatCompactCurrency,
@@ -199,6 +200,7 @@ export interface Translations {
     campaignTemplate: Record<CampaignTemplateStyle, string>;
     campaignStatus: Record<CampaignStatus, string>;
     recipientStatus: Record<'pendiente' | 'enviado' | 'simulado' | 'error', string>;
+    templateCategory: Record<TemplateCategory, string>;
   };
   dashboard: {
     emptyEyebrow: string;
@@ -304,6 +306,55 @@ export interface Translations {
     colLastContact: string;
     csvFilename: string;
     csvHeaders: string[];
+    importCsvBtn: string;
+    importModal: {
+      title: string;
+      subtitle: string;
+      downloadTemplate: string;
+      guideTitle: string;
+      guideIntro: string;
+      requiredColsTitle: string;
+      requiredColsText: string;
+      optionalColsTitle: string;
+      optionalColsText: string;
+      rulesTitle: string;
+      ruleDelimiter: string;
+      ruleStatusValues: string;
+      ruleSourceValues: string;
+      ruleCompanyLink: string;
+      exampleHeader: string;
+      exampleRow: string;
+      dropzoneTitle: string;
+      dropzoneSubtitle: string;
+      chooseFile: string;
+      changeFile: string;
+      fileTooLarge: string;
+      fileEmpty: string;
+      missingRequiredHeaders: string;
+      summaryTotal: string;
+      summaryValid: string;
+      summaryInvalid: string;
+      summaryDuplicates: string;
+      limitTruncated: (max: number) => string;
+      detectedColumnsLabel: string;
+      optSkipDuplicates: string;
+      optCreateCompanies: string;
+      previewTitle: (shown: number, total: number) => string;
+      errorsTitle: (count: number) => string;
+      errorMissingName: string;
+      errorMissingLastName: string;
+      errorInvalidEmail: string;
+      rowLabel: (n: number) => string;
+      importingBtn: string;
+      importCountBtn: (n: number) => string;
+      importGenericError: string;
+      toastSuccess: (
+        imported: number,
+        companiesCreated: number,
+        skipped: number
+      ) => string;
+      toastAllSkipped: (skipped: number) => string;
+    };
   };
   companies: {
     searchPlaceholder: string;
@@ -322,6 +373,51 @@ export interface Translations {
     colRevenue: string;
     csvFilename: string;
     csvHeaders: string[];
+    importCsvBtn: string;
+    importModal: {
+      title: string;
+      subtitle: string;
+      guideTitle: string;
+      guideIntro: string;
+      downloadTemplate: string;
+      requiredColsTitle: string;
+      requiredColsText: string;
+      optionalColsTitle: string;
+      optionalColsText: string;
+      rulesTitle: string;
+      ruleDelimiter: string;
+      ruleStatusValues: string;
+      ruleNumbersWebsite: string;
+      ruleDuplicates: string;
+      exampleHeader: string;
+      exampleRow: string;
+      dropzoneTitle: string;
+      dropzoneSubtitle: string;
+      chooseFile: string;
+      changeFile: string;
+      fileTooLarge: string;
+      fileEmpty: string;
+      missingRequiredHeaders: string;
+      limitTruncated: (max: number) => string;
+      summaryTotal: string;
+      summaryValid: string;
+      summaryDuplicates: string;
+      summaryInvalid: string;
+      detectedColumnsLabel: string;
+      optSkipDuplicates: string;
+      previewTitle: (shown: number, total: number) => string;
+      errorsTitle: (count: number) => string;
+      rowLabel: (rowNum: number) => string;
+      errorMissingName: string;
+      errorInvalidWebsite: string;
+      errorInvalidNumber: string;
+      colEmployees: string;
+      importingBtn: string;
+      importCountBtn: (count: number) => string;
+      importGenericError: string;
+      toastSuccess: (imported: number, skipped: number) => string;
+      toastAllSkipped: (skipped: number) => string;
+    };
   };
   activities: {
     searchPlaceholder: string;
@@ -342,6 +438,7 @@ export interface Translations {
   campaigns: {
     sectionsAria: string;
     tabList: string;
+    tabTemplates: string;
     tabEdit: string;
     tabCompose: string;
     tabSettings: string;
@@ -483,6 +580,64 @@ export interface Translations {
     defaultNewHeadline: string;
     defaultNewBody: string;
     defaultNewCta: string;
+    loadTemplateLabel: string;
+    loadTemplatePlaceholder: string;
+    templateAppliedToast: (name: string) => string;
+    insertIntoFieldHint: (field: string) => string;
+    previewContactAria: string;
+    previewSampleContact: string;
+    templates: {
+      searchPlaceholder: string;
+      newTemplate: string;
+      restoreExamples: string;
+      restoringExamples: string;
+      allCategories: string;
+      emptyTitle: string;
+      emptyFiltered: string;
+      presetBadge: string;
+      customBadge: string;
+      variablesDetected: (n: number) => string;
+      useInCampaign: string;
+      duplicate: string;
+      editorNewTitle: string;
+      editorEditTitle: string;
+      editorSubtitle: string;
+      backToLibrary: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      categoryLabel: string;
+      descriptionLabel: string;
+      descriptionPlaceholder: string;
+      variablesPanelTitle: string;
+      variablesPanelHint: string;
+      activeFieldLabel: string;
+      fieldSubject: string;
+      fieldHeadline: string;
+      fieldPreview: string;
+      fieldBody: string;
+      fieldCta: string;
+      groupContact: string;
+      groupCompany: string;
+      fallbackSyntaxTip: string;
+      inspectorTitle: string;
+      inspectorEmpty: string;
+      inspectorKnown: string;
+      inspectorUnknown: string;
+      inspectorResolvedEmpty: string;
+      saveTemplateBtn: string;
+      updateTemplateBtn: string;
+      deleteModalTitle: string;
+      deleteModalMessage: (name: string) => string;
+      toastCreated: string;
+      toastUpdated: string;
+      toastDuplicated: string;
+      toastDeleted: string;
+      toastSeeded: string;
+      toastSaveError: string;
+      toastDeleteError: string;
+      toastSeedError: string;
+      copySuffix: string;
+    };
   };
   drawer: {
     recordDetailAria: string;
@@ -839,6 +994,13 @@ const ES_TRANSLATIONS: Translations = {
       simulado: 'Registrado (prueba)',
       error: 'Error',
     },
+    templateCategory: {
+      prospeccion: 'Prospección',
+      consolidacion: 'Consolidación',
+      nuevos_canales: 'Nuevos canales',
+      expansion: 'Expansión / Upsell',
+      reactivacion: 'Reactivación',
+    },
   },
   dashboard: {
     emptyEyebrow: 'Espacio de trabajo nuevo',
@@ -964,6 +1126,86 @@ const ES_TRANSLATIONS: Translations = {
       'Estado',
       'Origen',
     ],
+    importCsvBtn: 'Importar CSV',
+    importModal: {
+      title: 'Importar contactos desde CSV',
+      subtitle:
+        'Migra contactos en bloque desde otro CRM, Excel o Google Sheets siguiendo el formato indicado',
+      downloadTemplate: 'Descargar plantilla CSV',
+      guideTitle: 'Formato requerido del archivo CSV',
+      guideIntro:
+        'El archivo debe estar en formato CSV (UTF-8) con la primera fila de encabezados. Compatible con archivos exportados desde V-rtice, HubSpot, Salesforce, Pipedrive o Excel.',
+      requiredColsTitle: 'Columnas obligatorias',
+      requiredColsText:
+        'Nombre y Apellidos (también se acepta una única columna Nombre completo / Name que se divide automáticamente).',
+      optionalColsTitle: 'Columnas opcionales reconocidas',
+      optionalColsText:
+        'Correo (o Email), Teléfono, Cargo, Empresa, Estado, Origen y Notas. Se reconocen nombres en español e inglés.',
+      rulesTitle: 'Reglas de importación',
+      ruleDelimiter:
+        'Separador automático: coma (,) o punto y coma (;). Hasta 500 contactos por lote (máx. 2 MB).',
+      ruleStatusValues:
+        'Estado admitido: Nuevo, Contactado, Calificado, Cliente o Inactivo (por defecto: Nuevo).',
+      ruleSourceValues:
+        'Origen admitido: Sitio web, Referido, LinkedIn, Evento, Prospección directa u Otro (por defecto: Otro).',
+      ruleCompanyLink:
+        'Empresa: si ya existe en tu CRM se vincula automáticamente; si no existe, puedes crearla al importar.',
+      exampleHeader: 'Nombre,Apellidos,Cargo,Empresa,Correo,Teléfono,Estado,Origen,Notas',
+      exampleRow:
+        'Laura,Gómez Ruiz,Directora Comercial,Iberia Cloud,laura@iberiacloud.es,+34 612 445 890,Calificado,LinkedIn,Contacto migrado',
+      dropzoneTitle: 'Arrastra aquí tu archivo .CSV o selecciónalo desde tu equipo',
+      dropzoneSubtitle: 'Se analizará y validará antes de guardar ningún contacto en el CRM',
+      chooseFile: 'Seleccionar archivo CSV',
+      changeFile: 'Cambiar archivo',
+      fileTooLarge: 'El archivo supera el tamaño máximo permitido de 2 MB.',
+      fileEmpty: 'El archivo CSV está vacío o no contiene filas de datos.',
+      missingRequiredHeaders:
+        'No se detectaron columnas de nombre. Incluye al menos "Nombre" y "Apellidos" (o "Nombre completo").',
+      summaryTotal: 'Filas leídas',
+      summaryValid: 'Listos para importar',
+      summaryInvalid: 'Con errores (omitidas)',
+      summaryDuplicates: 'Correos ya existentes',
+      limitTruncated: (max) =>
+        `El archivo supera ${max} filas; se procesarán las primeras ${max} en este lote.`,
+      detectedColumnsLabel: 'Columnas detectadas:',
+      optSkipDuplicates:
+        'Omitir contactos cuyo correo electrónico ya exista en el CRM o esté repetido en el CSV',
+      optCreateCompanies:
+        'Crear automáticamente las empresas del CSV que todavía no existan en tu CRM',
+      previewTitle: (shown, total) =>
+        `Vista previa (mostrando ${shown} de ${total} contactos válidos)`,
+      errorsTitle: (count) => `Filas con errores de formato (${count})`,
+      errorMissingName: 'Falta el nombre del contacto',
+      errorMissingLastName: 'Faltan los apellidos del contacto',
+      errorInvalidEmail: 'Formato de correo electrónico inválido',
+      rowLabel: (n) => `Fila ${n}`,
+      importingBtn: 'Importando contactos...',
+      importCountBtn: (n) =>
+        n === 1 ? 'Importar 1 contacto' : `Importar ${n} contactos`,
+      importGenericError: 'No se pudo completar la importación del archivo CSV.',
+      toastSuccess: (imported, companiesCreated, skipped) => {
+        const parts = [
+          imported === 1
+            ? '1 contacto importado'
+            : `${imported} contactos importados`,
+        ];
+        if (companiesCreated > 0) {
+          parts.push(
+            companiesCreated === 1
+              ? '1 empresa creada'
+              : `${companiesCreated} empresas creadas`
+          );
+        }
+        if (skipped > 0) {
+          parts.push(
+            skipped === 1 ? '1 duplicado omitido' : `${skipped} duplicados omitidos`
+          );
+        }
+        return `${parts.join(' · ')}.`;
+      },
+      toastAllSkipped: (skipped) =>
+        `No se añadieron contactos nuevos (${skipped} correos ya existían en tu CRM).`,
+    },
   },
   companies: {
     searchPlaceholder: 'Buscar empresa por nombre, sector o ciudad...',
@@ -993,6 +1235,80 @@ const ES_TRANSLATIONS: Translations = {
       'Facturación anual',
       'Valor comercial',
     ],
+    importCsvBtn: 'Importar CSV',
+    importModal: {
+      title: 'Importar empresas desde CSV',
+      subtitle:
+        'Migra cuentas desde HubSpot, Salesforce, Pipedrive o Excel en un solo paso.',
+      guideTitle: 'Formato aceptado del archivo CSV',
+      guideIntro:
+        'La primera fila debe incluir encabezados. Aceptamos nombres de columna en español o inglés y el mismo formato que genera «Exportar CSV».',
+      downloadTemplate: 'Descargar plantilla CSV',
+      requiredColsTitle: 'Columnas obligatorias',
+      requiredColsText:
+        'Empresa (o Nombre / Razón social / Company / Account).',
+      optionalColsTitle: 'Columnas opcionales',
+      optionalColsText:
+        'Sector, Estado, Ciudad, País, Teléfono, Sitio web, Empleados, Facturación anual y Notas.',
+      rulesTitle: 'Reglas de formato',
+      ruleDelimiter:
+        'Codificación UTF-8, separado por coma (,) o punto y coma (;). Máximo 500 empresas y 2 MB por lote.',
+      ruleStatusValues:
+        'Estado admitido: Prospecto, Cliente, Socio o Inactivo (si se omite, se importa como Prospecto).',
+      ruleNumbersWebsite:
+        'Sitio web debe ser un dominio o URL http(s) válido. Empleados y Facturación anual aceptan números o importes (ej. 12.500.000 €).',
+      ruleDuplicates:
+        'Las columnas adicionales como Valor comercial se ignoran automáticamente para permitir reimportar archivos exportados.',
+      exampleHeader:
+        'Empresa,Sector,Estado,Ciudad,País,Teléfono,Sitio web,Empleados,Facturación anual',
+      exampleRow:
+        'Iberia Cloud Solutions,Tecnología y SaaS,Cliente,Madrid,España,+34 910 450 200,https://iberiacloud.es,145,12500000',
+      dropzoneTitle: 'Arrastra aquí tu archivo .csv o selecciónalo',
+      dropzoneSubtitle: 'Se validan los datos antes de guardar en la base de datos.',
+      chooseFile: 'Seleccionar archivo CSV',
+      changeFile: 'Cambiar archivo',
+      fileTooLarge: 'El archivo supera el límite permitido de 2 MB.',
+      fileEmpty: 'El archivo CSV no contiene filas de datos válidas.',
+      missingRequiredHeaders:
+        'No se detectó una columna de nombre de empresa (usa "Empresa", "Nombre" o "Company").',
+      limitTruncated: (max) =>
+        `El archivo supera las ${max} filas por lote. Se procesarán las primeras ${max} empresas.`,
+      summaryTotal: 'Filas leídas',
+      summaryValid: 'Listas para importar',
+      summaryDuplicates: 'Empresas duplicadas',
+      summaryInvalid: 'Con errores',
+      detectedColumnsLabel: 'Columnas detectadas:',
+      optSkipDuplicates:
+        'Omitir empresas cuyo nombre ya exista en tu CRM (recomendado)',
+      previewTitle: (shown, total) =>
+        `Vista previa (${shown} de ${total} empresas válidas)`,
+      errorsTitle: (count) =>
+        `${count} ${count === 1 ? 'fila omitida' : 'filas omitidas'} por errores de formato`,
+      rowLabel: (rowNum) => `Fila ${rowNum}`,
+      errorMissingName: 'Falta el nombre de la empresa',
+      errorInvalidWebsite: 'URL de sitio web no válida',
+      errorInvalidNumber: 'Valor numérico inválido en empleados o facturación',
+      colEmployees: 'Empleados',
+      importingBtn: 'Importando empresas...',
+      importCountBtn: (count) =>
+        count === 1 ? 'Importar 1 empresa' : `Importar ${count} empresas`,
+      importGenericError: 'No se pudo completar la importación del CSV.',
+      toastSuccess: (imported, skipped) => {
+        const parts = [
+          imported === 1
+            ? '1 empresa importada'
+            : `${imported} empresas importadas`,
+        ];
+        if (skipped > 0) {
+          parts.push(
+            skipped === 1 ? '1 duplicada omitida' : `${skipped} duplicadas omitidas`
+          );
+        }
+        return parts.join(' · ');
+      },
+      toastAllSkipped: (skipped) =>
+        `No se añadieron empresas nuevas (${skipped} ya existían en tu CRM).`,
+    },
   },
   activities: {
     searchPlaceholder: 'Buscar actividad o empresa...',
@@ -1013,6 +1329,7 @@ const ES_TRANSLATIONS: Translations = {
   campaigns: {
     sectionsAria: 'Secciones de campañas',
     tabList: 'Campañas',
+    tabTemplates: 'Plantillas dinámicas',
     tabEdit: 'Editar campaña',
     tabCompose: 'Redactar y programar',
     tabSettings: 'Configuración',
@@ -1168,6 +1485,71 @@ const ES_TRANSLATIONS: Translations = {
     defaultNewBody:
       'Gracias por confiar en nuestro equipo durante este año.\n\nDurante los próximos 15 días hemos activado una promoción exclusiva para nuestros clientes con condiciones preferentes en ampliación de licencias y servicios adicionales.\n\nSi deseas revisar cómo aplicarla en {{empresa}}, responde directamente a este correo o accede al enlace inferior.',
     defaultNewCta: 'Consultar promoción',
+    loadTemplateLabel: 'Cargar plantilla dinámica',
+    loadTemplatePlaceholder: 'Seleccionar plantilla guardada para rellenar el correo...',
+    templateAppliedToast: (name) => `Plantilla "${name}" aplicada a la campaña.`,
+    insertIntoFieldHint: (field) => `Insertando variables en: ${field}`,
+    previewContactAria: 'Contacto para vista previa',
+    previewSampleContact: 'Contacto de ejemplo (Elena Morales · Grupo Altamira)',
+    templates: {
+      searchPlaceholder: 'Buscar plantilla por nombre, categoría o variable...',
+      newTemplate: 'Nueva plantilla',
+      restoreExamples: 'Cargar ejemplos comerciales',
+      restoringExamples: 'Cargando ejemplos...',
+      allCategories: 'Todas',
+      emptyTitle: 'Aún no tienes plantillas dinámicas creadas.',
+      emptyFiltered: 'No hay plantillas que coincidan con el filtro actual.',
+      presetBadge: 'Ejemplo comercial',
+      customBadge: 'Personalizada',
+      variablesDetected: (n) =>
+        n === 1 ? '1 variable dinámica' : `${n} variables dinámicas`,
+      useInCampaign: 'Usar en campaña',
+      duplicate: 'Duplicar',
+      editorNewTitle: 'Nueva plantilla dinámica de correo',
+      editorEditTitle: 'Editar plantilla dinámica',
+      editorSubtitle:
+        'Inserta campos con expresiones regulares {{campo}} o {{campo|valor por defecto}} para personalizar envíos masivos',
+      backToLibrary: 'Volver a plantillas',
+      nameLabel: 'Nombre de la plantilla *',
+      namePlaceholder: 'Ej. Captación B2B — Primer contacto comercial',
+      categoryLabel: 'Objetivo comercial',
+      descriptionLabel: 'Descripción breve (uso interno)',
+      descriptionPlaceholder:
+        'Cuándo usar este correo, perfil de contacto objetivo o tono recomendado...',
+      variablesPanelTitle: 'Variables dinámicas del contacto y empresa',
+      variablesPanelHint:
+        'Haz clic en cualquier campo para insertarlo en el campo activo.',
+      activeFieldLabel: 'Campo activo:',
+      fieldSubject: 'Asunto',
+      fieldHeadline: 'Titular',
+      fieldPreview: 'Preencabezado',
+      fieldBody: 'Cuerpo del correo',
+      fieldCta: 'Texto del botón',
+      groupContact: 'Datos del contacto',
+      groupCompany: 'Datos de la empresa',
+      fallbackSyntaxTip:
+        'Soporta valores alternativos con regex: {{empresa|su organización}}, {{ciudad|su zona}}, {{contacto.correo}} o alias en inglés ({{email}}, {{company}}).',
+      inspectorTitle: 'Inspector regex de campos detectados',
+      inspectorEmpty:
+        'Añade variables como {{nombre}}, {{correo}} o {{empresa}} para validar su sustitución.',
+      inspectorKnown: 'Campo CRM reconocido',
+      inspectorUnknown: 'Campo no reconocido (se mantendrá literal si no defines |respaldo)',
+      inspectorResolvedEmpty: 'vacío en este contacto',
+      saveTemplateBtn: 'Guardar plantilla',
+      updateTemplateBtn: 'Guardar cambios',
+      deleteModalTitle: 'Eliminar plantilla',
+      deleteModalMessage: (name) =>
+        `¿Deseas eliminar la plantilla "${name}" de forma permanente? Las campañas ya enviadas no se verán afectadas.`,
+      toastCreated: 'Plantilla dinámica creada correctamente.',
+      toastUpdated: 'Plantilla dinámica actualizada.',
+      toastDuplicated: 'Plantilla duplicada correctamente.',
+      toastDeleted: 'Plantilla eliminada.',
+      toastSeeded: 'Plantillas comerciales de ejemplo cargadas.',
+      toastSaveError: 'No se pudo guardar la plantilla.',
+      toastDeleteError: 'No se pudo eliminar la plantilla.',
+      toastSeedError: 'No se pudieron cargar las plantillas de ejemplo.',
+      copySuffix: ' (copia)',
+    },
   },
   drawer: {
     recordDetailAria: 'Detalle del registro',
@@ -1520,6 +1902,13 @@ const EN_TRANSLATIONS: Translations = {
       simulado: 'Logged (test)',
       error: 'Error',
     },
+    templateCategory: {
+      prospeccion: 'Prospecting',
+      consolidacion: 'Consolidation',
+      nuevos_canales: 'New Channels',
+      expansion: 'Expansion / Upsell',
+      reactivacion: 'Reactivation',
+    },
   },
   dashboard: {
     emptyEyebrow: 'Fresh workspace',
@@ -1645,6 +2034,86 @@ const EN_TRANSLATIONS: Translations = {
       'Status',
       'Source',
     ],
+    importCsvBtn: 'Import CSV',
+    importModal: {
+      title: 'Import contacts from CSV',
+      subtitle:
+        'Bulk-import contacts from another CRM, Excel, or Google Sheets using the format below',
+      downloadTemplate: 'Download CSV template',
+      guideTitle: 'Required CSV file format',
+      guideIntro:
+        'Upload a UTF-8 CSV file whose first row contains column headers. Compatible with exports from V-rtice, HubSpot, Salesforce, Pipedrive, or Excel.',
+      requiredColsTitle: 'Required columns',
+      requiredColsText:
+        'First Name and Last Name (a single Full Name / Name column is also accepted and split automatically).',
+      optionalColsTitle: 'Recognized optional columns',
+      optionalColsText:
+        'Email, Phone, Job Title, Company, Status, Source, and Notes. Both English and Spanish headers are supported.',
+      rulesTitle: 'Import rules',
+      ruleDelimiter:
+        'Delimiter auto-detected: comma (,) or semicolon (;). Up to 500 contacts per batch (max 2 MB).',
+      ruleStatusValues:
+        'Accepted Status values: New, Contacted, Qualified, Client, or Inactive (defaults to New).',
+      ruleSourceValues:
+        'Accepted Source values: Website, Referral, LinkedIn, Event, Outbound outreach, or Other (defaults to Other).',
+      ruleCompanyLink:
+        'Company: automatically linked if it already exists in your CRM, or created on the fly when enabled below.',
+      exampleHeader: 'First Name,Last Name,Job Title,Company,Email,Phone,Status,Source,Notes',
+      exampleRow:
+        'Laura,Gomez,Commercial Director,Iberia Cloud,laura@iberiacloud.com,+34 612 445 890,Qualified,LinkedIn,Migrated lead',
+      dropzoneTitle: 'Drag & drop your .CSV file here or browse from your computer',
+      dropzoneSubtitle: 'Rows are parsed and validated before anything is saved to your CRM',
+      chooseFile: 'Choose CSV file',
+      changeFile: 'Change file',
+      fileTooLarge: 'The selected file exceeds the 2 MB size limit.',
+      fileEmpty: 'The CSV file is empty or contains no data rows.',
+      missingRequiredHeaders:
+        'No name columns were detected. Include at least "First Name" and "Last Name" (or "Full Name").',
+      summaryTotal: 'Rows read',
+      summaryValid: 'Ready to import',
+      summaryInvalid: 'With errors (skipped)',
+      summaryDuplicates: 'Existing emails',
+      limitTruncated: (max) =>
+        `The file has more than ${max} rows; only the first ${max} rows will be processed in this batch.`,
+      detectedColumnsLabel: 'Detected columns:',
+      optSkipDuplicates:
+        'Skip contacts whose email already exists in the CRM or is duplicated in the CSV',
+      optCreateCompanies:
+        'Automatically create companies from the CSV that do not exist in your CRM yet',
+      previewTitle: (shown, total) =>
+        `Preview (showing ${shown} of ${total} valid contacts)`,
+      errorsTitle: (count) => `Rows with format errors (${count})`,
+      errorMissingName: 'Missing first name',
+      errorMissingLastName: 'Missing last name',
+      errorInvalidEmail: 'Invalid email address format',
+      rowLabel: (n) => `Row ${n}`,
+      importingBtn: 'Importing contacts...',
+      importCountBtn: (n) =>
+        n === 1 ? 'Import 1 contact' : `Import ${n} contacts`,
+      importGenericError: 'Could not complete the CSV import.',
+      toastSuccess: (imported, companiesCreated, skipped) => {
+        const parts = [
+          imported === 1
+            ? '1 contact imported'
+            : `${imported} contacts imported`,
+        ];
+        if (companiesCreated > 0) {
+          parts.push(
+            companiesCreated === 1
+              ? '1 company created'
+              : `${companiesCreated} companies created`
+          );
+        }
+        if (skipped > 0) {
+          parts.push(
+            skipped === 1 ? '1 duplicate skipped' : `${skipped} duplicates skipped`
+          );
+        }
+        return `${parts.join(' · ')}.`;
+      },
+      toastAllSkipped: (skipped) =>
+        `No new contacts added (${skipped} emails already existed in your CRM).`,
+    },
   },
   companies: {
     searchPlaceholder: 'Search company by name, industry or city...',
@@ -1674,6 +2143,79 @@ const EN_TRANSLATIONS: Translations = {
       'Annual Revenue',
       'Pipeline Value',
     ],
+    importCsvBtn: 'Import CSV',
+    importModal: {
+      title: 'Import companies from CSV',
+      subtitle:
+        'Migrate accounts from HubSpot, Salesforce, Pipedrive or Excel in one step.',
+      guideTitle: 'Accepted CSV file format',
+      guideIntro:
+        'The first row must contain headers. Both English and Spanish column names are supported, as well as files generated by "Export CSV".',
+      downloadTemplate: 'Download CSV template',
+      requiredColsTitle: 'Required columns',
+      requiredColsText: 'Company (or Name / Account / Organization / Empresa).',
+      optionalColsTitle: 'Optional columns',
+      optionalColsText:
+        'Industry, Status, City, Country, Phone, Website, Employees, Annual Revenue and Notes.',
+      rulesTitle: 'Format rules',
+      ruleDelimiter:
+        'UTF-8 encoding, comma (,) or semicolon (;) delimited. Up to 500 companies and 2 MB per batch.',
+      ruleStatusValues:
+        'Accepted Status values: Prospect, Client, Partner or Inactive (defaults to Prospect if omitted).',
+      ruleNumbersWebsite:
+        'Website must be a valid domain or http(s) URL. Employees and Annual Revenue accept plain numbers or formatted currency (e.g. 12,500,000).',
+      ruleDuplicates:
+        'Extra columns like Pipeline Value are safely ignored so exported CSV files can be re-imported directly.',
+      exampleHeader:
+        'Company,Industry,Status,City,Country,Phone,Website,Employees,Annual Revenue',
+      exampleRow:
+        'Iberia Cloud Solutions,Technology & SaaS,Client,Madrid,Spain,+34 910 450 200,https://iberiacloud.com,145,12500000',
+      dropzoneTitle: 'Drag & drop your .csv file here or browse',
+      dropzoneSubtitle: 'All rows are validated before writing to the database.',
+      chooseFile: 'Select CSV file',
+      changeFile: 'Change file',
+      fileTooLarge: 'File exceeds the 2 MB size limit.',
+      fileEmpty: 'The CSV file contains no valid data rows.',
+      missingRequiredHeaders:
+        'No company name column detected (use "Company", "Account" or "Name").',
+      limitTruncated: (max) =>
+        `File exceeds ${max} rows per batch. Only the first ${max} companies will be processed.`,
+      summaryTotal: 'Rows read',
+      summaryValid: 'Ready to import',
+      summaryDuplicates: 'Duplicate companies',
+      summaryInvalid: 'With errors',
+      detectedColumnsLabel: 'Detected columns:',
+      optSkipDuplicates:
+        'Skip companies whose name already exists in your CRM (recommended)',
+      previewTitle: (shown, total) =>
+        `Preview (${shown} of ${total} valid companies)`,
+      errorsTitle: (count) =>
+        `${count} ${count === 1 ? 'row skipped' : 'rows skipped'} due to format errors`,
+      rowLabel: (rowNum) => `Row ${rowNum}`,
+      errorMissingName: 'Missing company name',
+      errorInvalidWebsite: 'Invalid website URL',
+      errorInvalidNumber: 'Invalid numeric value in employees or annual revenue',
+      colEmployees: 'Employees',
+      importingBtn: 'Importing companies...',
+      importCountBtn: (count) =>
+        count === 1 ? 'Import 1 company' : `Import ${count} companies`,
+      importGenericError: 'Could not complete CSV import.',
+      toastSuccess: (imported, skipped) => {
+        const parts = [
+          imported === 1
+            ? '1 company imported'
+            : `${imported} companies imported`,
+        ];
+        if (skipped > 0) {
+          parts.push(
+            skipped === 1 ? '1 duplicate skipped' : `${skipped} duplicates skipped`
+          );
+        }
+        return parts.join(' · ');
+      },
+      toastAllSkipped: (skipped) =>
+        `No new companies added (${skipped} already existed in your CRM).`,
+    },
   },
   activities: {
     searchPlaceholder: 'Search activity or company...',
@@ -1694,6 +2236,7 @@ const EN_TRANSLATIONS: Translations = {
   campaigns: {
     sectionsAria: 'Campaign sections',
     tabList: 'Campaigns',
+    tabTemplates: 'Dynamic Templates',
     tabEdit: 'Edit campaign',
     tabCompose: 'Compose & Schedule',
     tabSettings: 'Settings',
@@ -1847,6 +2390,71 @@ const EN_TRANSLATIONS: Translations = {
     defaultNewBody:
       'Thank you for trusting our team throughout the year.\n\nFor the next 15 days we have activated an exclusive promotion for our clients with preferred terms on license upgrades and additional services.\n\nIf you would like to review how to apply this at {{empresa}}, reply directly to this email or use the link below.',
     defaultNewCta: 'Explore promotion',
+    loadTemplateLabel: 'Load dynamic template',
+    loadTemplatePlaceholder: 'Select a saved template to prefill this campaign...',
+    templateAppliedToast: (name) => `Template "${name}" applied to campaign.`,
+    insertIntoFieldHint: (field) => `Inserting variables into: ${field}`,
+    previewContactAria: 'Preview contact',
+    previewSampleContact: 'Sample contact (Elena Morales · Grupo Altamira)',
+    templates: {
+      searchPlaceholder: 'Search template by name, category, or variable...',
+      newTemplate: 'New template',
+      restoreExamples: 'Load commercial examples',
+      restoringExamples: 'Loading examples...',
+      allCategories: 'All',
+      emptyTitle: 'You have not created any dynamic templates yet.',
+      emptyFiltered: 'No templates match the current filter.',
+      presetBadge: 'Sales example',
+      customBadge: 'Custom',
+      variablesDetected: (n) =>
+        n === 1 ? '1 dynamic variable' : `${n} dynamic variables`,
+      useInCampaign: 'Use in campaign',
+      duplicate: 'Duplicate',
+      editorNewTitle: 'New dynamic email template',
+      editorEditTitle: 'Edit dynamic template',
+      editorSubtitle:
+        'Insert regex-parsed placeholders {{field}} or {{field|fallback}} to personalize bulk sends for every contact',
+      backToLibrary: 'Back to templates',
+      nameLabel: 'Template name *',
+      namePlaceholder: 'e.g. B2B Prospecting — First outreach',
+      categoryLabel: 'Sales objective',
+      descriptionLabel: 'Short description (internal)',
+      descriptionPlaceholder:
+        'When to use this template, target contact profile, or recommended tone...',
+      variablesPanelTitle: 'Dynamic contact & company variables',
+      variablesPanelHint:
+        'Click any variable to insert it into the active field.',
+      activeFieldLabel: 'Active field:',
+      fieldSubject: 'Subject',
+      fieldHeadline: 'Headline',
+      fieldPreview: 'Preview text',
+      fieldBody: 'Email body',
+      fieldCta: 'Button label',
+      groupContact: 'Contact data',
+      groupCompany: 'Company data',
+      fallbackSyntaxTip:
+        'Supports regex fallback values: {{empresa|your organization}}, {{ciudad|your area}}, {{contacto.correo}}, or English aliases ({{email}}, {{company}}).',
+      inspectorTitle: 'Regex placeholder inspector',
+      inspectorEmpty:
+        'Add placeholders such as {{nombre}}, {{correo}}, or {{empresa}} to verify live substitution.',
+      inspectorKnown: 'Recognized CRM field',
+      inspectorUnknown: 'Unrecognized field (kept literal unless |fallback is set)',
+      inspectorResolvedEmpty: 'empty on this contact',
+      saveTemplateBtn: 'Save template',
+      updateTemplateBtn: 'Save changes',
+      deleteModalTitle: 'Delete template',
+      deleteModalMessage: (name) =>
+        `Are you sure you want to permanently delete the template "${name}"? Previously sent campaigns will not be affected.`,
+      toastCreated: 'Dynamic template created successfully.',
+      toastUpdated: 'Dynamic template updated.',
+      toastDuplicated: 'Template duplicated successfully.',
+      toastDeleted: 'Template deleted.',
+      toastSeeded: 'Commercial starter templates loaded.',
+      toastSaveError: 'Could not save the template.',
+      toastDeleteError: 'Could not delete the template.',
+      toastSeedError: 'Could not load example templates.',
+      copySuffix: ' (copy)',
+    },
   },
   drawer: {
     recordDetailAria: 'Record details',

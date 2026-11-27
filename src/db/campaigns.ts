@@ -7,7 +7,13 @@ import {
   contacts,
   emailCampaigns,
   emailSettings,
+  emailTemplates,
 } from './schema.ts';
+import {
+  DEFAULT_COMMERCIAL_TEMPLATES,
+  renderDynamicTemplate,
+  type ContactTemplateContext,
+} from '../lib/templateEngine.ts';
 
 const scheduledTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const inFlightCampaigns = new Set<number>();
@@ -33,21 +39,6 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function interpolateTemplate(
-  template: string,
-  vars: {
-    firstName: string;
-    lastName: string;
-    companyName: string;
-    jobTitle: string;
-  }
-): string {
-  return template
-    .replace(/\{\{\s*nombre\s*\}\}/gi, vars.firstName)
-    .replace(/\{\{\s*apellidos\s*\}\}/gi, vars.lastName)
-    .replace(/\{\{\s*empresa\s*\}\}/gi, vars.companyName || 'su empresa')
-    .replace(/\{\{\s*cargo\s*\}\}/gi, vars.jobTitle || '');
-}
 
 function buildEmailHtml(params: {
   templateStyle: string;
@@ -314,14 +305,37 @@ export async function resolveAudienceRecipients(
     })
     .map((contact) => {
       const company = contact.companyId ? companyMap.get(contact.companyId) : null;
+      const fullName = `${contact.firstName} ${contact.lastName}`.trim();
+      const email = contact.email!.trim();
+      const templateContext: ContactTemplateContext = {
+        firstName: contact.firstName,
+        lastName: contact.lastName,
+        fullName,
+        email,
+        phone: contact.phone,
+        jobTitle: contact.jobTitle,
+        status: contact.status,
+        source: contact.source,
+        notes: contact.notes,
+        companyName: company?.name ?? null,
+        industry: company?.industry ?? null,
+        city: company?.city ?? null,
+        country: company?.country ?? null,
+        website: company?.website ?? null,
+        companyPhone: company?.phone ?? null,
+        employees: company?.employees ?? null,
+        annualRevenue: company?.annualRevenue ?? null,
+        companyStatus: company?.status ?? null,
+      };
       return {
         contactId: contact.id,
         firstName: contact.firstName,
         lastName: contact.lastName,
-        fullName: `${contact.firstName} ${contact.lastName}`.trim(),
-        email: contact.email!.trim(),
+        fullName,
+        email,
         jobTitle: contact.jobTitle || '',
         companyName: company?.name || null,
+        templateContext,
       };
     });
 }
@@ -619,28 +633,33 @@ export async function dispatchCampaign(userId: number, campaignId: number) {
       }> = [];
 
       for (const recipient of chunk) {
-        const vars = {
-          firstName: recipient.firstName,
-          lastName: recipient.lastName,
-          companyName: recipient.companyName || '',
-          jobTitle: recipient.jobTitle,
-        };
-
         const personalizedSubject = stripHeaderNewlines(
-          interpolateTemplate(campaign.subject, vars)
+          renderDynamicTemplate(campaign.subject, recipient.templateContext)
         );
-        const personalizedHeadline = interpolateTemplate(campaign.headline, vars);
-        const personalizedBody = interpolateTemplate(campaign.body, vars);
+        const personalizedPreviewText = campaign.previewText
+          ? renderDynamicTemplate(campaign.previewText, recipient.templateContext)
+          : null;
+        const personalizedHeadline = renderDynamicTemplate(
+          campaign.headline,
+          recipient.templateContext
+        );
+        const personalizedBody = renderDynamicTemplate(
+          campaign.body,
+          recipient.templateContext
+        );
+        const personalizedCtaLabel = campaign.ctaLabel
+          ? renderDynamicTemplate(campaign.ctaLabel, recipient.templateContext)
+          : null;
 
         if (transporter) {
           try {
             const html = buildEmailHtml({
               templateStyle: campaign.templateStyle,
               senderName: settings.senderName,
-              previewText: campaign.previewText,
+              previewText: personalizedPreviewText,
               headline: personalizedHeadline,
               body: personalizedBody,
-              ctaLabel: campaign.ctaLabel,
+              ctaLabel: personalizedCtaLabel,
               ctaUrl: campaign.ctaUrl,
               companySignature: settings.companySignature,
               footerAddress: settings.footerAddress,
@@ -653,7 +672,9 @@ export async function dispatchCampaign(userId: number, campaignId: number) {
               replyTo: settings.replyTo || undefined,
               subject: personalizedSubject,
               text: `${personalizedHeadline}\n\n${personalizedBody}${
-                campaign.ctaUrl ? `\n\n${campaign.ctaLabel || 'Ver promoción'}: ${campaign.ctaUrl}` : ''
+                campaign.ctaUrl
+                  ? `\n\n${personalizedCtaLabel || 'Ver promoción'}: ${campaign.ctaUrl}`
+                  : ''
               }\n\n${settings.companySignature || ''}\n\n${settings.unsubscribeText}`,
               html,
             });
@@ -812,5 +833,178 @@ export async function processDueScheduledCampaignsForUser(userId: number) {
     }
   } catch (error) {
     console.error('Error checking scheduled campaigns:', error);
+  }
+}
+
+// ============================================================================
+// Dynamic Email Templates CRUD & Commercial Starter Seeding
+// ============================================================================
+
+export async function listEmailTemplates(
+  userId: number,
+  options?: { autoSeedIfEmpty?: boolean }
+) {
+  try {
+    const existing = await db
+      .select()
+      .from(emailTemplates)
+      .where(eq(emailTemplates.userId, userId))
+      .orderBy(desc(emailTemplates.updatedAt), desc(emailTemplates.id));
+
+    if (existing.length === 0 && options?.autoSeedIfEmpty) {
+      return await seedDefaultEmailTemplates(userId);
+    }
+
+    return existing;
+  } catch (error) {
+    console.error('Database error in listEmailTemplates:', error);
+    throw new Error('No se pudieron cargar las plantillas de correo.', {
+      cause: error,
+    });
+  }
+}
+
+export async function seedDefaultEmailTemplates(userId: number) {
+  try {
+    const existing = await db
+      .select({ name: emailTemplates.name })
+      .from(emailTemplates)
+      .where(eq(emailTemplates.userId, userId));
+
+    const existingNames = new Set(existing.map((row) => row.name.trim().toLowerCase()));
+    const toInsert = DEFAULT_COMMERCIAL_TEMPLATES.filter(
+      (tpl) => !existingNames.has(tpl.name.trim().toLowerCase())
+    );
+
+    if (toInsert.length > 0) {
+      await db.insert(emailTemplates).values(
+        toInsert.map((tpl) => ({
+          userId,
+          name: tpl.name,
+          category: tpl.category,
+          description: tpl.description,
+          subject: stripHeaderNewlines(tpl.subject),
+          previewText: tpl.previewText,
+          headline: tpl.headline,
+          body: tpl.body,
+          ctaLabel: tpl.ctaLabel,
+          ctaUrl: tpl.ctaUrl,
+          templateStyle: tpl.templateStyle,
+          isSystemPreset: true,
+        }))
+      );
+    }
+
+    return await db
+      .select()
+      .from(emailTemplates)
+      .where(eq(emailTemplates.userId, userId))
+      .orderBy(desc(emailTemplates.updatedAt), desc(emailTemplates.id));
+  } catch (error) {
+    console.error('Database error in seedDefaultEmailTemplates:', error);
+    throw new Error('No se pudieron cargar las plantillas comerciales de ejemplo.', {
+      cause: error,
+    });
+  }
+}
+
+export async function createEmailTemplate(
+  userId: number,
+  data: {
+    name: string;
+    category: string;
+    description?: string | null;
+    subject: string;
+    previewText?: string | null;
+    headline: string;
+    body: string;
+    ctaLabel?: string | null;
+    ctaUrl?: string | null;
+    templateStyle: string;
+  }
+) {
+  try {
+    const [created] = await db
+      .insert(emailTemplates)
+      .values({
+        userId,
+        name: data.name,
+        category: data.category,
+        description: data.description || null,
+        subject: stripHeaderNewlines(data.subject),
+        previewText: data.previewText || null,
+        headline: data.headline,
+        body: data.body,
+        ctaLabel: data.ctaLabel || null,
+        ctaUrl: data.ctaUrl || null,
+        templateStyle: data.templateStyle,
+        isSystemPreset: false,
+      })
+      .returning();
+
+    return created;
+  } catch (error) {
+    console.error('Database error in createEmailTemplate:', error);
+    throw new Error('No se pudo crear la plantilla de correo.', { cause: error });
+  }
+}
+
+export async function updateEmailTemplate(
+  userId: number,
+  templateId: number,
+  data: Partial<{
+    name: string;
+    category: string;
+    description: string | null;
+    subject: string;
+    previewText: string | null;
+    headline: string;
+    body: string;
+    ctaLabel: string | null;
+    ctaUrl: string | null;
+    templateStyle: string;
+  }>
+) {
+  try {
+    const patch: Record<string, unknown> = {
+      ...data,
+      updatedAt: new Date(),
+    };
+    if (data.subject !== undefined) {
+      patch.subject = stripHeaderNewlines(data.subject);
+    }
+
+    const [updated] = await db
+      .update(emailTemplates)
+      .set(patch)
+      .where(
+        and(eq(emailTemplates.id, templateId), eq(emailTemplates.userId, userId))
+      )
+      .returning();
+
+    return updated ?? null;
+  } catch (error) {
+    console.error('Database error in updateEmailTemplate:', error);
+    throw new Error('No se pudo actualizar la plantilla de correo.', {
+      cause: error,
+    });
+  }
+}
+
+export async function deleteEmailTemplate(userId: number, templateId: number) {
+  try {
+    const [deleted] = await db
+      .delete(emailTemplates)
+      .where(
+        and(eq(emailTemplates.id, templateId), eq(emailTemplates.userId, userId))
+      )
+      .returning({ id: emailTemplates.id });
+
+    return deleted ?? null;
+  } catch (error) {
+    console.error('Database error in deleteEmailTemplate:', error);
+    throw new Error('No se pudo eliminar la plantilla de correo.', {
+      cause: error,
+    });
   }
 }

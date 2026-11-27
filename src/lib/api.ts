@@ -1,6 +1,8 @@
 import { auth } from './firebase.ts';
 import type {
   Activity,
+  BulkCompanyImportResult,
+  BulkContactImportResult,
   CampaignRecipient,
   CampaignsOverviewResponse,
   Company,
@@ -8,6 +10,7 @@ import type {
   Deal,
   EmailCampaign,
   EmailSettings,
+  EmailTemplate,
   WorkspaceData,
 } from '../types/crm.ts';
 
@@ -50,6 +53,14 @@ export const crmApi = {
 
   createCompany: (body: Record<string, unknown>) =>
     request<Company>('/api/companies', { method: 'POST', body: JSON.stringify(body) }),
+  importCompaniesBulk: (body: {
+    companies: Array<Record<string, unknown>>;
+    skipDuplicatesByName: boolean;
+  }) =>
+    request<BulkCompanyImportResult>('/api/companies/import', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   updateCompany: (id: number, body: Record<string, unknown>) =>
     request<Company>(`/api/companies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteCompany: (id: number) =>
@@ -57,6 +68,15 @@ export const crmApi = {
 
   createContact: (body: Record<string, unknown>) =>
     request<Contact>('/api/contacts', { method: 'POST', body: JSON.stringify(body) }),
+  importContactsBulk: (body: {
+    contacts: Array<Record<string, unknown>>;
+    skipDuplicatesByEmail: boolean;
+    createMissingCompanies: boolean;
+  }) =>
+    request<BulkContactImportResult>('/api/contacts/import', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   updateContact: (id: number, body: Record<string, unknown>) =>
     request<Contact>(`/api/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteContact: (id: number) =>
@@ -98,4 +118,22 @@ export const crmApi = {
     request<CampaignRecipient[]>(`/api/campaigns/${id}/recipients`),
   deleteCampaign: (id: number) =>
     request<{ deletedId: number }>(`/api/campaigns/${id}`, { method: 'DELETE' }),
+
+  listEmailTemplates: () => request<EmailTemplate[]>('/api/campaigns/templates'),
+  seedEmailTemplates: () =>
+    request<EmailTemplate[]>('/api/campaigns/templates/seed', { method: 'POST' }),
+  createEmailTemplate: (body: Record<string, unknown>) =>
+    request<EmailTemplate>('/api/campaigns/templates', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateEmailTemplate: (id: number, body: Record<string, unknown>) =>
+    request<EmailTemplate>(`/api/campaigns/templates/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteEmailTemplate: (id: number) =>
+    request<{ deletedId: number }>(`/api/campaigns/templates/${id}`, {
+      method: 'DELETE',
+    }),
 };

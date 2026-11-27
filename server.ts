@@ -5,6 +5,8 @@ import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  bulkImportCompanies,
+  bulkImportContacts,
   createActivity,
   createCompany,
   createContact,
@@ -26,15 +28,20 @@ import {
 } from './src/db/crm.ts';
 import {
   createEmailCampaign,
+  createEmailTemplate,
   deleteEmailCampaign,
+  deleteEmailTemplate,
   dispatchCampaign,
   getCampaignRecipients,
   getOrCreateEmailSettings,
   isSmtpConfigured,
   listEmailCampaigns,
+  listEmailTemplates,
   processDueScheduledCampaignsForUser,
+  seedDefaultEmailTemplates,
   updateEmailCampaign,
   updateEmailSettings,
+  updateEmailTemplate,
 } from './src/db/campaigns.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -138,6 +145,14 @@ const companyCreateSchema = z.object({
 
 const companyUpdateSchema = companyCreateSchema.partial();
 
+const companyBulkImportSchema = z.object({
+  companies: z
+    .array(companyCreateSchema)
+    .min(1, 'El archivo CSV no contiene empresas válidas para importar.')
+    .max(500, 'Puedes importar hasta 500 empresas por lote.'),
+  skipDuplicatesByName: z.boolean().optional().default(true),
+});
+
 const contactCreateSchema = z.object({
   companyId: nullableIdSchema,
   firstName: z.string().trim().min(1, 'El nombre es obligatorio.').max(100),
@@ -162,6 +177,40 @@ const contactCreateSchema = z.object({
 });
 
 const contactUpdateSchema = contactCreateSchema.partial();
+
+const contactBulkImportRowSchema = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  email: z
+    .string()
+    .trim()
+    .max(180)
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), {
+      message: 'Uno de los correos electrónicos no es válido.',
+    }),
+  phone: nullableShortString(60),
+  jobTitle: nullableShortString(120),
+  companyName: nullableShortString(160),
+  status: z
+    .enum(['nuevo', 'contactado', 'calificado', 'cliente', 'inactivo'])
+    .default('nuevo'),
+  source: z
+    .enum(['web', 'referido', 'linkedin', 'evento', 'llamada_fria', 'otro'])
+    .default('otro'),
+  notes: nullableShortString(3000),
+});
+
+const contactBulkImportSchema = z.object({
+  contacts: z
+    .array(contactBulkImportRowSchema)
+    .min(1, 'El archivo CSV no contiene contactos válidos para importar.')
+    .max(500, 'Puedes importar hasta 500 contactos por lote.'),
+  skipDuplicatesByEmail: z.boolean().optional().default(true),
+  createMissingCompanies: z.boolean().optional().default(true),
+});
 
 const dealCreateSchema = z.object({
   companyId: nullableIdSchema,
@@ -255,6 +304,47 @@ const campaignBaseSchema = z.object({
 
 const campaignUpdateSchema = campaignBaseSchema.partial();
 
+const emailTemplateCreateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'El nombre de la plantilla es obligatorio.')
+    .max(160),
+  category: z
+    .enum([
+      'prospeccion',
+      'consolidacion',
+      'nuevos_canales',
+      'expansion',
+      'reactivacion',
+    ])
+    .default('prospeccion'),
+  description: nullableShortString(400),
+  subject: z
+    .string()
+    .trim()
+    .min(1, 'El asunto de la plantilla es obligatorio.')
+    .max(200),
+  previewText: nullableShortString(220),
+  headline: z
+    .string()
+    .trim()
+    .min(1, 'El titular de la plantilla es obligatorio.')
+    .max(220),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'El contenido de la plantilla es obligatorio.')
+    .max(8000),
+  ctaLabel: nullableShortString(80),
+  ctaUrl: safeWebsiteSchema,
+  templateStyle: z
+    .enum(['editorial', 'corporativo', 'promocion'])
+    .default('editorial'),
+});
+
+const emailTemplateUpdateSchema = emailTemplateCreateSchema.partial();
+
 function formatZodError(err: z.ZodError): string {
   return err.issues[0]?.message || 'Los datos enviados no son válidos.';
 }
@@ -296,6 +386,29 @@ async function startServer() {
       res.json(rows);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Error interno del servidor.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/companies/import', requireAuth, async (req: AuthRequest, res) => {
+    const parsed = companyBulkImportSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+    try {
+      const result = await bulkImportCompanies(
+        req.dbUser!.id,
+        parsed.data.companies,
+        {
+          skipDuplicatesByName: parsed.data.skipDuplicatesByName,
+        }
+      );
+      res.status(201).json(result);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo completar la importación de empresas.';
       res.status(500).json({ error: message });
     }
   });
@@ -351,6 +464,30 @@ async function startServer() {
       res.json(rows);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Error interno del servidor.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/contacts/import', requireAuth, async (req: AuthRequest, res) => {
+    const parsed = contactBulkImportSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+    try {
+      const result = await bulkImportContacts(
+        req.dbUser!.id,
+        parsed.data.contacts,
+        {
+          skipDuplicatesByEmail: parsed.data.skipDuplicatesByEmail,
+          createMissingCompanies: parsed.data.createMissingCompanies,
+        }
+      );
+      res.status(201).json(result);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo completar la importación de contactos.';
       res.status(500).json({ error: message });
     }
   });
@@ -519,22 +656,109 @@ async function startServer() {
   app.get('/api/campaigns', requireAuth, async (req: AuthRequest, res) => {
     try {
       await processDueScheduledCampaignsForUser(req.dbUser!.id);
-      const [settings, campaigns] = await Promise.all([
+      const [settings, campaigns, templates] = await Promise.all([
         getOrCreateEmailSettings(
           req.dbUser!.id,
           req.dbUser!.email,
           req.dbUser!.displayName
         ),
         listEmailCampaigns(req.dbUser!.id),
+        listEmailTemplates(req.dbUser!.id, { autoSeedIfEmpty: true }),
       ]);
       res.json({
         smtpConfigured: isSmtpConfigured(),
         settings,
         campaigns,
+        templates,
       });
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'No se pudieron cargar las campañas.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.get('/api/campaigns/templates', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const templates = await listEmailTemplates(req.dbUser!.id, {
+        autoSeedIfEmpty: false,
+      });
+      res.json(templates);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron cargar las plantillas.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/campaigns/templates/seed', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      const templates = await seedDefaultEmailTemplates(req.dbUser!.id);
+      res.status(201).json(templates);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudieron cargar las plantillas de ejemplo.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.post('/api/campaigns/templates', requireAuth, async (req: AuthRequest, res) => {
+    const parsed = emailTemplateCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+    try {
+      const created = await createEmailTemplate(req.dbUser!.id, parsed.data);
+      res.status(201).json(created);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo crear la plantilla.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.patch('/api/campaigns/templates/:id', requireAuth, async (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Identificador inválido.' });
+    const parsed = emailTemplateUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: formatZodError(parsed.error) });
+    }
+    try {
+      const updated = await updateEmailTemplate(req.dbUser!.id, id, parsed.data);
+      if (!updated) {
+        return res.status(404).json({ error: 'Plantilla no encontrada.' });
+      }
+      res.json(updated);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo actualizar la plantilla.';
+      res.status(500).json({ error: message });
+    }
+  });
+
+  app.delete('/api/campaigns/templates/:id', requireAuth, async (req: AuthRequest, res) => {
+    const id = parseId(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Identificador inválido.' });
+    try {
+      const deleted = await deleteEmailTemplate(req.dbUser!.id, id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Plantilla no encontrada.' });
+      }
+      res.json({ deletedId: deleted.id });
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'No se pudo eliminar la plantilla.';
       res.status(500).json({ error: message });
     }
   });

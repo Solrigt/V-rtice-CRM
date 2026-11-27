@@ -85,6 +85,20 @@ export interface WorkspaceData {
   activities: Activity[];
 }
 
+export interface BulkContactImportResult {
+  importedCount: number;
+  skippedCount: number;
+  companiesCreatedCount: number;
+  contacts: Contact[];
+  companies: Company[];
+}
+
+export interface BulkCompanyImportResult {
+  importedCount: number;
+  skippedCount: number;
+  companies: Company[];
+}
+
 export const DEAL_STAGES: {
   id: DealStage;
   label: string;
@@ -216,11 +230,45 @@ export interface CampaignRecipient {
   createdAt: string;
 }
 
+export type TemplateCategory =
+  | 'prospeccion'
+  | 'consolidacion'
+  | 'nuevos_canales'
+  | 'expansion'
+  | 'reactivacion';
+
+export interface EmailTemplate {
+  id: number;
+  userId: number;
+  name: string;
+  category: TemplateCategory;
+  description: string | null;
+  subject: string;
+  previewText: string | null;
+  headline: string;
+  body: string;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  templateStyle: CampaignTemplateStyle;
+  isSystemPreset: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CampaignsOverviewResponse {
   smtpConfigured: boolean;
   settings: EmailSettings;
   campaigns: EmailCampaign[];
+  templates: EmailTemplate[];
 }
+
+export const TEMPLATE_CATEGORY_LABELS: Record<TemplateCategory, string> = {
+  prospeccion: 'Prospección y captación',
+  consolidacion: 'Consolidación y fidelización',
+  nuevos_canales: 'Nuevos canales y alianzas',
+  expansion: 'Expansión y venta cruzada',
+  reactivacion: 'Reactivación y seguimiento',
+};
 
 export const CAMPAIGN_AUDIENCE_LABELS: Record<CampaignAudience, string> = {
   clientes: 'Todos los clientes',

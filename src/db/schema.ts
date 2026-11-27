@@ -170,6 +170,26 @@ export const campaignRecipients = pgTable('campaign_recipients', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const emailTemplates = pgTable('email_templates', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  name: text('name').notNull(),
+  category: text('category').notNull().default('prospeccion'),
+  description: text('description'),
+  subject: text('subject').notNull(),
+  previewText: text('preview_text'),
+  headline: text('headline').notNull(),
+  body: text('body').notNull(),
+  ctaLabel: text('cta_label'),
+  ctaUrl: text('cta_url'),
+  templateStyle: text('template_style').notNull().default('editorial'),
+  isSystemPreset: boolean('is_system_preset').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 export const usersRelations = relations(users, ({ many, one }) => ({
   companies: many(companies),
   contacts: many(contacts),
@@ -180,6 +200,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
     references: [emailSettings.userId],
   }),
   emailCampaigns: many(emailCampaigns),
+  emailTemplates: many(emailTemplates),
 }));
 
 export const companiesRelations = relations(companies, ({ one, many }) => ({
@@ -258,6 +279,13 @@ export const emailCampaignsRelations = relations(
     recipients: many(campaignRecipients),
   })
 );
+
+export const emailTemplatesRelations = relations(emailTemplates, ({ one }) => ({
+  owner: one(users, {
+    fields: [emailTemplates.userId],
+    references: [users.id],
+  }),
+}));
 
 export const campaignRecipientsRelations = relations(
   campaignRecipients,

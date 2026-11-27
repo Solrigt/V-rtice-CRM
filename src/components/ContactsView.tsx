@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, Download, Plus } from 'lucide-react';
-import type { Company, Contact, ContactStatus } from '../types/crm.ts';
+import { ArrowUpDown, Download, Plus, Upload } from 'lucide-react';
+import type {
+  BulkContactImportResult,
+  Company,
+  Contact,
+  ContactStatus,
+} from '../types/crm.ts';
 import { exportToCsv, getInitials } from '../lib/format.ts';
 import { HighlightText, normalizeText, SearchBar } from './SearchBar.tsx';
+import { ImportContactsModal } from './ImportContactsModal.tsx';
 import { useLanguage } from '../context/LanguageContext.tsx';
 
 interface ContactsViewProps {
@@ -10,6 +16,7 @@ interface ContactsViewProps {
   companies: Company[];
   onSelectContact: (contact: Contact) => void;
   onOpenNewContact: () => void;
+  onBulkImported: (result: BulkContactImportResult) => void;
 }
 
 type SortKey = 'name' | 'company' | 'status' | 'lastContactedAt';
@@ -19,12 +26,14 @@ export function ContactsView({
   companies,
   onSelectContact,
   onOpenNewContact,
+  onBulkImported,
 }: ContactsViewProps) {
   const { t, formatDate } = useLanguage();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | ContactStatus>('todos');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   const companyMap = useMemo(
     () => new Map(companies.map((c) => [c.id, c])),
@@ -142,6 +151,15 @@ export function ContactsView({
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{t.contacts.importCsvBtn}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExport}
             disabled={sortedContacts.length === 0}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -185,6 +203,14 @@ export function ContactsView({
                   {t.common.clearFilters}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setImportModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t.contacts.importCsvBtn}</span>
+              </button>
               <button
                 type="button"
                 onClick={onOpenNewContact}
@@ -307,6 +333,17 @@ export function ContactsView({
           </div>
         )}
       </div>
+
+      {importModalOpen && (
+        <ImportContactsModal
+          existingContacts={contacts}
+          onClose={() => setImportModalOpen(false)}
+          onImported={(result) => {
+            setImportModalOpen(false);
+            onBulkImported(result);
+          }}
+        />
+      )}
     </div>
   );
 }

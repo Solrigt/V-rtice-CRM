@@ -2,6 +2,8 @@
 
 **V-rtice CRM** is a modern, bilingual (English / Spanish), full-stack Customer Relationship Management web application designed for commercial teams to manage accounts, contacts, sales pipelines, daily follow-up activities, bulk CSV migrations, dynamic regex-powered email templates, and scheduled email campaigns—backed by a relational **PostgreSQL** database, **Cloud Firestore** user profiles, and dual **Firebase Authentication** (**Local Email & Password** + **Google Sign-In**).
 
+> **Technical Documentation (PDF):** Read or download the complete architecture, database, authentication, API, and email engine guide at [`docs/V-rtice_CRM_Technical_Documentation.pdf`](./docs/V-rtice_CRM_Technical_Documentation.pdf).
+
 ---
 
 ## Visual Overview
